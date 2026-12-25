@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Starfall Valley 星落原野 · 电脑版</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05081a;font-family:Georgia,'Times New Roman',serif}
+  body{display:flex;align-items:center;justify-content:center}
+  #game{display:block;width:min(100vw,177.78vh);height:min(100vh,56.25vw);aspect-ratio:16/9;cursor:crosshair;box-shadow:0 0 60px rgba(0,0,0,.8)}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 35%,rgba(38,52,110,.55),rgba(5,8,24,.88) 75%);z-index:30;text-align:center;padding:20px}
+  #overlay h1{font-size:64px;letter-spacing:4px;color:#ffe9a8;text-shadow:0 0 30px rgba(255,200,80,.65),0 4px 0 #7a4d12;font-variant:small-caps}
+  #overlay h2{font-size:19px;font-weight:normal;color:#cfe0ff;margin:10px 0 26px;letter-spacing:2px}
+  #overlay .story{max-width:620px;color:#e8ecff;font-size:16.5px;line-height:1.65;margin-bottom:28px}
+  #startBtn{font-family:inherit;font-size:22px;letter-spacing:2px;padding:14px 46px;border:2px solid #ffe9a8;border-radius:40px;
+    background:linear-gradient(180deg,#3d5a99,#24365f);color:#fff6d8;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.5);transition:all .15s}
+  #startBtn:hover{transform:translateY(-2px);background:linear-gradient(180deg,#4d6fb3,#2c4272);box-shadow:0 10px 30px rgba(80,130,255,.45)}
+  #overlay .keys{margin-top:30px;color:#9fb4dd;font-size:14.5px;line-height:2}
+  #overlay .keys b{color:#ffe9a8;background:rgba(255,255,255,.09);border:1px solid rgba(255,233,168,.4);
+    border-radius:5px;padding:1px 8px;margin:0 2px;font-family:Consolas,monospace;font-size:13px}
+  .hidden{display:none!important}
+
+
+
+  /* ===== Genshin-style HUD: avatar TL, icon row TR, collapsible panels ===== */
+  :root{--glass:rgba(12,18,44,.72);--glass2:rgba(18,26,58,.86);--gold:#ffe9a8;--gold2:#ffd166;--ink:#f2f5ff;--mut:#b9c8ee}
+  #hud{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:'Segoe UI',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+  #hud button{pointer-events:auto;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #avatarCard{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:none;align-items:center;gap:10px;background:var(--glass);border:1px solid rgba(255,233,168,.45);border-radius:18px;padding:8px 14px 8px 8px;backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.35)}
+  body.started #avatarCard{display:flex}
+  #avatarFace{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8a33d 70%);border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(255,209,102,.25)}
+  #avatarName{color:var(--gold);font-weight:700;font-size:15px;line-height:1.15}
+  #avatarLv{color:var(--mut);font-size:11.5px;margin:1px 0 5px}
+  .bar{width:150px;height:9px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;border-radius:6px;transition:width .25s}
+  #hpFill{background:linear-gradient(90deg,#ff5d73,#ff8fa3)} #stamFill{background:linear-gradient(90deg,#57cc6a,#9be15d)}
+  #iconRow{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:9px}
+  .iconBtn{position:relative;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,233,168,.55);background:var(--glass);color:var(--ink);font-size:23px;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .12s,background .12s}
+  .iconBtn:hover,.iconBtn:active{transform:scale(1.07)} .iconBtn.on{background:rgba(255,209,102,.92);color:#332200}
+  .iconBtn small{font-size:9.5px;line-height:1;margin-top:1px;font-weight:600}
+  .iconBtn .dot{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#ff4757;border:2px solid #fff;display:none}
+  .iconBtn.hasDot .dot{display:block}
+  .panelBox{position:absolute;top:calc(76px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow:auto;background:var(--glass2);border:1px solid rgba(255,233,168,.5);border-radius:20px;padding:16px 18px;color:var(--ink);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.5);pointer-events:auto;display:none}
+  .panelBox.open{display:block;animation:pop .16s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+  .panelBox h3{color:var(--gold);font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .panelBox .x{background:rgba(255,255,255,.12);border:none;color:var(--ink);width:28px;height:28px;border-radius:50%;font-size:15px}
+  #questNowTitle{color:var(--gold2);font-weight:700;font-size:16px}
+  #questNowDesc{color:var(--ink);font-size:14.5px;margin:5px 0 8px;line-height:1.5}
+  #questProg{height:10px;border-radius:6px;background:rgba(255,255,255,.16);overflow:hidden;margin-bottom:14px}
+  #questProg>i{display:block;height:100%;background:linear-gradient(90deg,#ffb703,#ffd166);transition:width .3s}
+  .qrow{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);margin-top:7px;font-size:14px;line-height:1.45}
+  .qrow .st{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--mut)}
+  .qrow.done{opacity:.65}.qrow.done .st{background:#2e7d4f;color:#d8ffe2}
+  .qrow.now{outline:1px solid rgba(255,209,102,.7)}.qrow.now .st{background:var(--gold2);color:#332200}
+  .bagRow{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
+  .setRow{margin:14px 0}.setRow label{display:block;color:var(--mut);font-size:13px;font-weight:600;margin-bottom:8px;letter-spacing:.5px}
+  #langBtns{display:flex;flex-wrap:wrap;gap:7px}
+  #langBtns button{border:1px solid rgba(255,233,168,.5);background:rgba(255,255,255,.08);color:var(--ink);border-radius:18px;padding:7px 14px;font-size:14px}
+  #langBtns button.on{background:var(--gold2);color:#332200;font-weight:700}
+  #volRange{width:100%;accent-color:var(--gold2);height:28px}
+  #controlsText{font-size:14px;line-height:1.9;color:var(--ink)} #controlsText b{color:var(--gold);background:rgba(255,255,255,.1);border-radius:5px;padding:1px 7px}
+  @media (max-width:620px){#avatarFace{width:44px;height:44px;font-size:25px}.bar{width:104px}#avatarName{font-size:13.5px}
+    .iconBtn{width:46px;height:46px;font-size:20px}.panelBox{top:calc(68px + env(safe-area-inset-top))}}
+
+  /* objective tracker (always-on, left) + intro */
+  #objBar{position:absolute;top:calc(92px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:none;align-items:center;gap:9px;max-width:min(320px,calc(100vw - 24px));background:var(--glass);border:1px solid rgba(255,209,102,.65);border-radius:16px;padding:8px 13px 8px 10px;backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.35);color:var(--ink);text-align:left}
+  body.started #objBar{display:flex}
+  #objArrow{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(255,209,102,.92);color:#332200;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;transition:transform .18s linear}
+  #objText{font-size:14.5px;font-weight:700;line-height:1.3;color:#fff6d8}
+  #objDist{font-size:12.5px;color:var(--gold2);font-weight:700;white-space:nowrap}
+  #objBar.pulse{animation:objPulse .5s ease-out}
+  @keyframes objPulse{0%{box-shadow:0 0 0 0 rgba(255,209,102,.85)}100%{box-shadow:0 0 0 18px rgba(255,209,102,0)}}
+  #introBox{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(680px,calc(100vw - 28px));z-index:45;background:var(--glass2);border:1.5px solid rgba(255,209,102,.7);border-radius:20px;padding:18px 22px;color:var(--ink);backdrop-filter:blur(12px);box-shadow:0 16px 44px rgba(0,0,0,.55);display:none;font-family:'Segoe UI',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+  #introBox.open{display:block;animation:pop .2s ease-out}
+  #introTitle{color:var(--gold);font-weight:800;font-size:17px;margin-bottom:8px}
+  #introText{font-size:16.5px;line-height:1.65;min-height:54px}
+  #introBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+  #introBtns button{pointer-events:auto;border:1px solid rgba(255,233,168,.6);border-radius:20px;padding:9px 22px;font-size:15px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.1);color:var(--ink)}
+  #introNext{background:var(--gold2)!important;color:#332200!important}
+  @media (max-width:620px){#objBar{top:calc(82px + env(safe-area-inset-top));max-width:calc(100vw - 130px)}#objText{font-size:13px}#introBox{bottom:calc(150px + env(safe-area-inset-bottom))}#introText{font-size:15px}}
+
+  #brazierBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom));z-index:46;display:none;border:2.5px solid #ffe9a8;border-radius:999px;padding:16px 34px;font-size:21px;font-weight:800;cursor:pointer;color:#fff6d8;background:linear-gradient(180deg,#ff9d3c,#e85d04);box-shadow:0 10px 30px rgba(232,93,4,.55);font-family:'Segoe UI',system-ui,'PingFang SC','Microsoft YaHei',sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap;max-width:calc(100vw - 24px)}
+  #brazierBtn.show{display:block;animation:brazierPulse 1s ease-in-out infinite alternate}
+  #brazierBtn.locked{background:rgba(20,30,70,.88);border-color:rgba(255,233,168,.6);font-size:16px;padding:13px 22px;animation:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  #brazierBtn:active{filter:brightness(1.2)}
+  @keyframes brazierPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
+  @media (orientation:landscape) and (max-height:500px){#brazierBtn{bottom:calc(96px + env(safe-area-inset-bottom));font-size:18px;padding:12px 26px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="avatarCard"><div id="avatarFace">🧝</div><div>
+    <div id="avatarName">Wren</div><div id="avatarLv">Lv.1 守护者</div>
+    <div class="bar"><i id="hpFill" style="width:100%"></i></div>
+    <div class="bar"><i id="stamFill" style="width:100%"></i></div>
+  </div></div>
+  <button id="objBar" title="Quest"><span id="objArrow">➤</span><span id="objText"></span><span id="objDist"></span></button>
+  <div id="iconRow">
+    <button class="iconBtn hasDot" id="iconQuest" title="Quest">📜<small id="lblQuest">任务</small><span class="dot"></span></button>
+    <button class="iconBtn" id="iconMap" title="Map">🗺️<small id="lblMap">地图</small></button>
+    <button class="iconBtn" id="iconBag" title="Bag">🎒<small id="lblBag">背包</small></button>
+    <button class="iconBtn" id="iconSettings" title="Settings">⚙️<small id="lblSettings">设置</small></button>
+  </div>
+  <div class="panelBox" id="questPanel">
+    <h3><span id="questPanelTitle">📜 当前任务</span><button class="x" data-close="questPanel">✕</button></h3>
+    <div id="questNowTitle"></div><div id="questNowDesc"></div>
+    <div id="questProg"><i style="width:0%"></i></div>
+    <div id="questListTitle" style="color:var(--mut);font-size:13px;font-weight:600"></div>
+    <div id="questList"></div>
+  </div>
+  <div class="panelBox" id="bagPanel">
+    <h3><span id="bagTitle">🎒 背包</span><button class="x" data-close="bagPanel">✕</button></h3>
+    <div class="bagRow"><span id="bagShards"></span><b id="bagShardsN"></b></div>
+    <div class="bagRow"><span id="bagHerbs"></span><b id="bagHerbsN"></b></div>
+    <div class="bagRow"><span id="bagBraziers"></span><b id="bagBraziersN"></b></div>
+    <div class="bagRow"><span id="bagClock"></span><b id="bagClockN"></b></div>
+  </div>
+  <div class="panelBox" id="settingsPanel">
+    <h3><span id="settingsTitle">⚙️ 设置</span><button class="x" data-close="settingsPanel">✕</button></h3>
+    <div class="setRow"><label id="langLabel">语言</label>
+      <div id="langBtns"><button data-lang="zh">中文</button><button data-lang="en">English</button><button data-lang="es">Español</button><button data-lang="ja">日本語</button></div></div>
+    <div class="setRow"><label id="volLabel">音量</label><input type="range" id="volRange" min="0" max="100" value="70"></div>
+    <div class="setRow"><label id="controlsLabel">操作说明</label><div id="controlsText"></div></div>
+  </div>
+</div>
+<div id="introBox"><div id="introTitle"></div><div id="introText"></div>
+  <div id="introBtns"><button id="introSkip"></button><button id="introNext"></button></div></div>
+<div id="overlay">
+  <h1>✦ Starfall Valley ✦</h1>
+  <h2 id="subtitle">星落原野 · 开放世界冒险 · 电脑版</h2>
+  <p class="story" id="story">昨晚一颗星星碎在山谷里。你是守护者<b style="color:#ffe9a8">Wren</b>，自由探索村庄、湖泊、遗迹和神社，完成4段主线：<br>
+  ① 收集8块星辰碎片 → ② 探索5个地标 → ③ 点燃4座火盆 → ④ 回村找长老</p>
+  <button id="startBtn">▶ 开始游戏</button>
+  <div class="keys" id="keys">
+    💻 电脑版操作：<b>WASD</b>移动 · <b>Shift</b>疾跑 · <b>空格</b>冲刺<br>
+    <b>鼠标点击/J</b>攻击 · <b>E</b>互动对话 · <b>M</b>大地图 · <b>P</b>暂停
+  </div>
+</div>
+<button id="brazierBtn"></button>
+<script>
+'use strict';
+
+/* ---------- i18n: 中文 / English / Español / 日本語 ---------- */
+const PLATFORM='pc';
+const I18N={
+zh:{ questBtn:'任务',mapBtn2:'地图',bagBtn:'背包',settingsBtn:'设置',language:'语言',volume:'音量',controls:'操作说明',close:'关闭',level:'Lv.1 守护者',currentQuest:'当前任务',allQuests:'主线任务',questDoneMark:'已完成',questNowMark:'进行中',questTodoMark:'未开始',bagTitle:'背包',clockLabel:'时间',hpLabel:'生命',titlePC:'Starfall Valley 星落原野 · 电脑版',titleMobile:'Starfall Valley 星落原野 · 手机版',
+ subtitlePC:'星落原野 · 开放世界冒险 · 电脑版',subtitleMobile:'星落原野 · 开放世界冒险 · 手机版',
+ story:'昨晚一颗星星碎在山谷里。你是守护者<b style="color:#ffe9a8">Wren</b>，自由探索村庄、湖泊、遗迹和神社，完成4段主线：<br>① 收集8块星辰碎片 → ② 探索5个地标 → ③ 点燃4座火盆 → ④ 回村找长老',
+ start:'▶ 开始游戏',
+ keysPC:'💻 电脑版操作：<b>WASD</b>移动 · <b>Shift</b>疾跑 · <b>空格</b>冲刺<br><b>鼠标点击/J</b>攻击 · <b>E</b>互动对话 · <b>M</b>大地图 · <b>P</b>暂停',
+ keysMobile:'📱 手机版操作：左下摇杆移动（推满疾跑）<br>右下按钮：⚔️攻击 · 💬互动 · 💨冲刺 · 🗺️地图<br>竖屏横屏都能玩，横屏画面更大',
+ atk:'⚔️攻击',interactBtn:'💬互动',dashBtn:'💨冲刺',mapBtn:'🗺️地图',
+ keeper:'✦ Wren，山谷守护者',stamina:'体力',shards:'⭐ 碎片   ',herbs:'🌿 草药   ',braziers:'🔥 火盆   ',
+ wonTitle:'🌅 山谷复苏了 — 自由探索！',wonDesc:'到处逛逛，集齐所有碎片，享受黎明。',
+ hintPC:'WASD移动 · Shift疾跑 · 空格冲刺 · 点击/J攻击 · E互动 · M地图 · P暂停',
+ hintMobile:'摇杆移动 · 攻击/互动/冲刺/地图按钮',
+ dialogNextPC:'E / 回车 ▸',dialogNextMobile:'点互动按钮 ▸',
+ paused:'⏸ 已暂停',pausedHint:'按 P 继续',mapTitle:'🗺  星落原野地图',
+ mapClosePC:'按 M 关闭',mapCloseMobile:'点地图按钮关闭',you:'你',talk:'[ E ] 对话',light:'E — 点燃',
+ q1t:'任务一 — 坠落的星光',q1d:'收集星辰碎片  ',q2t:'任务二 — 古老之地',q2d:'探索地标  ',
+ q3t:'任务三 — 重燃山谷',q3d:'点燃火盆（按E）  ',q4t:'任务四 — 回到米拉长老身边',q4d:'和余烬村的米拉长老说话',
+ startToast:'✦ 任务一 — 收集散落在山谷的8块星辰碎片',
+ slimeToast:'💚 史莱姆被打散了！晨露恢复了生命',brazierCold:'🔥 火盆还冷着…先完成当前任务',
+ brazierLit:'🔥 火盆点燃了！  {n} / 4',valleySings:'🌅 山谷再次歌唱 — 你恢复了黎明！自由探索解锁。',
+ questDone2:'✦ 任务完成！任务二 — 探索全部5个地标（M看地图）',
+ questDone3:'✦ 任务完成！任务三 — 用E点燃4座火盆',questDone4:'✦ 任务完成！任务四 — 回到米拉长老身边',
+ shardToast:'⭐ 收集到星辰碎片！共 {n} 块',herbToast:'🌿 治愈草药 — 生命+3',
+ discovered:'{icon} 发现新地标：{name}  ({n}/5)',
+ ouchPC:'💥 好痛！鼠标点击/J攻击，空格冲刺躲开',ouchMobile:'💥 好痛！点攻击按钮反击，冲刺躲开',
+ homeToast:'🌅 米拉长老找到了你，把你带回家。生命已恢复。',
+ sceneShard:'⭐ 收集到星辰碎片！共 5 块',sceneLake:'🌙 发现新地标：月镜湖  (2/5)',
+ sceneBrazier:'🔥 火盆点燃了！  1 / 4',sceneNight:'🌙 夜幕降临 — 跟着你的灯笼光走',
+ lm_village:'余烬村',lm_ruins:'低语遗迹',lm_lake:'月镜湖',lm_summit:'老松山顶',lm_shrine:'沉没神社',
+ npc_elder:'米拉长老',npc_finn:'渔夫芬恩',npc_bram:'铁匠布拉姆',
+ elder1:'Wren！昨晚星星在我们山谷上空碎了。',elder2:'收集8块星辰碎片，孩子。它们落在哪里，哪里就有嗡鸣。',elder3:'然后去古老之地，重新点燃四座火盆。',
+ finn1:'月镜湖今天很平静，正适合找碎片。',finn2:'史莱姆在遗迹附近筑巢——挥你的灯笼杖！',finn3:'草药能恢复体力，摘发光的绿色那种。',
+ bram1:'好杖子！点击攻击，空格冲刺。',bram2:'按住Shift疾跑，但留意体力条。',bram3:'点燃四座火盆，山谷就会再次歌唱。'},
+en:{ questBtn:'Quests',mapBtn2:'Map',bagBtn:'Bag',settingsBtn:'Settings',language:'Language',volume:'Volume',controls:'Controls',close:'Close',level:'Lv.1 Keeper',currentQuest:'Current Quest',allQuests:'Main Quests',questDoneMark:'Done',questNowMark:'Active',questTodoMark:'Locked',bagTitle:'Backpack',clockLabel:'Time',hpLabel:'HP',titlePC:'Starfall Valley · PC',titleMobile:'Starfall Valley · Mobile',
+ subtitlePC:'Starfall Valley · Open-World Adventure · PC',subtitleMobile:'Starfall Valley · Open-World Adventure · Mobile',
+ story:'Last night a star shattered over the valley. You are <b style="color:#ffe9a8">Wren</b>, its keeper. Explore the village, lake, ruins and shrine, and finish 4 quests:<br>① Gather 8 star shards → ② Visit 5 landmarks → ③ Light 4 braziers → ④ Return to the Elder',
+ start:'▶ Start Game',
+ keysPC:'💻 PC controls: <b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> dash<br><b>Click/J</b> attack · <b>E</b> talk · <b>M</b> map · <b>P</b> pause',
+ keysMobile:'📱 Mobile controls: left joystick to move (push fully to sprint)<br>Right buttons: ⚔️ Attack · 💬 Talk · 💨 Dash · 🗺️ Map<br>Portrait or landscape — landscape shows more',
+ atk:'⚔️Attack',interactBtn:'💬Talk',dashBtn:'💨Dash',mapBtn:'🗺️Map',
+ keeper:'✦ Wren, Keeper of the Valley',stamina:'stamina',shards:'⭐ Shards   ',herbs:'🌿 Herbs    ',braziers:'🔥 Braziers ',
+ wonTitle:'🌅 Valley Restored — free roam!',wonDesc:'Explore, gather every shard, enjoy the dawn.',
+ hintPC:'WASD move · Shift sprint · Space dash · Click/J swing · E interact · M map · P pause',
+ hintMobile:'Joystick to move · Attack / Talk / Dash / Map buttons',
+ dialogNextPC:'E / Enter ▸',dialogNextMobile:'Tap Talk ▸',
+ paused:'⏸ Paused',pausedHint:'Press P to continue',mapTitle:'🗺  Map of Starfall Valley',
+ mapClosePC:'Press M to close',mapCloseMobile:'Tap the Map button to close',you:'YOU',talk:'[ E ] talk',light:'E — light',
+ q1t:'Quest I — Fallen Starlight',q1d:'Gather star shards  ',q2t:'Quest II — The Old Places',q2d:'Visit landmarks  ',
+ q3t:'Quest III — Relight the Valley',q3d:'Light the braziers (press E)  ',q4t:'Quest IV — Return to Elder Mira',q4d:'Speak with Elder Mira in Ember Village',
+ startToast:'✦ Quest I — Gather 8 star shards scattered across the valley',
+ slimeToast:'💚 Slime dispersed! It dropped morning dew — HP restored',brazierCold:'🔥 The brazier is cold… finish your current quest first',
+ brazierLit:'🔥 Brazier lit!  {n} / 4',valleySings:'🌅 THE VALLEY SINGS AGAIN — You restored the dawn! Free roam unlocked.',
+ questDone2:'✦ Quest complete! Quest II — Visit all 5 landmarks (M for map)',
+ questDone3:'✦ Quest complete! Quest III — Light the 4 braziers with E',questDone4:'✦ Quest complete! Quest IV — Return to Elder Mira',
+ shardToast:'⭐ Star shard gathered!  {n} total',herbToast:'🌿 Healing herb — HP +3',
+ discovered:'{icon} Discovered: {name}  ({n}/5)',
+ ouchPC:'💥 Ouch! Swing with mouse click / J, dash with Space',ouchMobile:'💥 Ouch! Tap Attack to fight back, Dash to dodge',
+ homeToast:'🌅 Elder Mira found you and brought you home. HP restored.',
+ sceneShard:'⭐ Star shard gathered!  5 total',sceneLake:'🌙 Discovered: Moonmirror Lake  (2/5)',
+ sceneBrazier:'🔥 Brazier lit!  1 / 4',sceneNight:'🌙 Night falls — follow your lantern light',
+ lm_village:'Ember Village',lm_ruins:'Whispering Ruins',lm_lake:'Moonmirror Lake',lm_summit:'Old Pine Summit',lm_shrine:'Sunken Shrine',
+ npc_elder:'Elder Mira',npc_finn:'Finn the Fisher',npc_bram:'Bram the Smith',
+ elder1:'Wren! The star broke over our valley last night.',elder2:'Gather 8 star shards, child. They hum where they fell.',elder3:'Then visit the old places, and relight the four braziers.',
+ finn1:'Moonmirror Lake is calm today. Perfect for shard-hunting.',finn2:'Slimes nest near the ruins — swing that lantern staff of yours!',finn3:'Herbs restore your strength. Pick the glowing green ones.',
+ bram1:"Fine staff you've got. Click to swing, Space to dash.",bram2:'Sprint with Shift, but mind your stamina bar.',bram3:'Light all four braziers and the valley will sing again.'},
+es:{ questBtn:'Misiones',mapBtn2:'Mapa',bagBtn:'Mochila',settingsBtn:'Ajustes',language:'Idioma',volume:'Volumen',controls:'Controles',close:'Cerrar',level:'Nv.1 Guardiana',currentQuest:'Misión actual',allQuests:'Misiones principales',questDoneMark:'Hecha',questNowMark:'Activa',questTodoMark:'Bloqueada',bagTitle:'Mochila',clockLabel:'Hora',hpLabel:'Vida',titlePC:'Starfall Valley · PC',titleMobile:'Starfall Valley · Móvil',
+ subtitlePC:'Starfall Valley · Aventura de mundo abierto · PC',subtitleMobile:'Starfall Valley · Aventura de mundo abierto · Móvil',
+ story:'Anoche una estrella se rompió sobre el valle. Eres <b style="color:#ffe9a8">Wren</b>, su guardiana. Explora el pueblo, el lago, las ruinas y el santuario, y completa 4 misiones:<br>① Reúne 8 fragmentos de estrella → ② Visita 5 lugares → ③ Enciende 4 braseros → ④ Vuelve con la Anciana',
+ start:'▶ Jugar',
+ keysPC:'💻 Controles PC: <b>WASD</b> moverse · <b>Shift</b> correr · <b>Espacio</b> esquivar<br><b>Clic/J</b> atacar · <b>E</b> hablar · <b>M</b> mapa · <b>P</b> pausa',
+ keysMobile:'📱 Controles móvil: joystick izquierdo para moverte (a fondo para correr)<br>Botones: ⚔️ Atacar · 💬 Hablar · 💨 Esquivar · 🗺️ Mapa<br>Vertical u horizontal; en horizontal se ve más',
+ atk:'⚔️Atacar',interactBtn:'💬Hablar',dashBtn:'💨Esquivar',mapBtn:'🗺️Mapa',
+ keeper:'✦ Wren, guardiana del valle',stamina:'resistencia',shards:'⭐ Fragmentos ',herbs:'🌿 Hierbas    ',braziers:'🔥 Braseros   ',
+ wonTitle:'🌅 ¡Valle restaurado — explora libre!',wonDesc:'Explora, reúne todos los fragmentos y disfruta el amanecer.',
+ hintPC:'WASD moverse · Shift correr · Espacio esquivar · Clic/J atacar · E hablar · M mapa · P pausa',
+ hintMobile:'Joystick para moverte · Atacar / Hablar / Esquivar / Mapa',
+ dialogNextPC:'E / Enter ▸',dialogNextMobile:'Toca Hablar ▸',
+ paused:'⏸ Pausa',pausedHint:'Pulsa P para seguir',mapTitle:'🗺  Mapa de Starfall Valley',
+ mapClosePC:'Pulsa M para cerrar',mapCloseMobile:'Toca Mapa para cerrar',you:'TÚ',talk:'[ E ] hablar',light:'E — encender',
+ q1t:'Misión I — Luz de estrella caída',q1d:'Reúne fragmentos  ',q2t:'Misión II — Los lugares antiguos',q2d:'Visita lugares  ',
+ q3t:'Misión III — Reaviva el valle',q3d:'Enciende los braseros (E)  ',q4t:'Misión IV — Vuelve con la Anciana Mira',q4d:'Habla con la Anciana Mira en Pueblo Brasa',
+ startToast:'✦ Misión I — Reúne 8 fragmentos de estrella por el valle',
+ slimeToast:'💚 ¡Slime dispersado! Rocío de mañana — vida restaurada',brazierCold:'🔥 El brasero está frío… termina tu misión actual',
+ brazierLit:'🔥 ¡Brasero encendido!  {n} / 4',valleySings:'🌅 EL VALLE CANTA DE NUEVO — ¡Restauraste el amanecer! Exploración libre.',
+ questDone2:'✦ ¡Misión completa! Misión II — Visita los 5 lugares (M mapa)',
+ questDone3:'✦ ¡Misión completa! Misión III — Enciende los 4 braseros con E',questDone4:'✦ ¡Misión completa! Misión IV — Vuelve con la Anciana Mira',
+ shardToast:'⭐ ¡Fragmento recogido! Total {n}',herbToast:'🌿 Hierba curativa — vida +3',
+ discovered:'{icon} Descubierto: {name}  ({n}/5)',
+ ouchPC:'💥 ¡Ay! Ataca con clic / J, esquiva con Espacio',ouchMobile:'💥 ¡Ay! Toca Atacar y Esquivar para huir',
+ homeToast:'🌅 La Anciana Mira te encontró y te llevó a casa. Vida restaurada.',
+ sceneShard:'⭐ ¡Fragmento recogido! Total 5',sceneLake:'🌙 Descubierto: Lago Espejo de Luna  (2/5)',
+ sceneBrazier:'🔥 ¡Brasero encendido!  1 / 4',sceneNight:'🌙 Cae la noche — sigue la luz de tu farol',
+ lm_village:'Pueblo Brasa',lm_ruins:'Ruinas Susurrantes',lm_lake:'Lago Espejo de Luna',lm_summit:'Cima del Pino Viejo',lm_shrine:'Santuario Hundido',
+ npc_elder:'Anciana Mira',npc_finn:'Finn el Pescador',npc_bram:'Bram el Herrero',
+ elder1:'¡Wren! La estrella se rompió anoche sobre nuestro valle.',elder2:'Reúne 8 fragmentos, niña. Zumban donde cayeron.',elder3:'Luego visita los lugares antiguos y reaviva los cuatro braseros.',
+ finn1:'El Lago Espejo de Luna está tranquilo. Ideal para buscar fragmentos.',finn2:'Los slimes anidan cerca de las ruinas: ¡usa tu bastón farol!',finn3:'Las hierbas restauran fuerzas. Recoge las verdes brillantes.',
+ bram1:'Buen bastón. Clic para golpear, Espacio para esquivar.',bram2:'Corre con Shift, pero cuida tu resistencia.',bram3:'Enciende los cuatro braseros y el valle cantará otra vez.'},
+ja:{ questBtn:'クエスト',mapBtn2:'マップ',bagBtn:'バッグ',settingsBtn:'設定',language:'言語',volume:'音量',controls:'操作方法',close:'閉じる',level:'Lv.1 守り手',currentQuest:'現在のクエスト',allQuests:'メインクエスト',questDoneMark:'完了',questNowMark:'進行中',questTodoMark:'未開始',bagTitle:'バッグ',clockLabel:'時刻',hpLabel:'HP',titlePC:'Starfall Valley 星落原野 · PC版',titleMobile:'Starfall Valley 星落原野 · スマホ版',
+ subtitlePC:'星落原野 · オープンワールド冒険 · PC版',subtitleMobile:'星落原野 · オープンワールド冒険 · スマホ版',
+ story:'昨夜、星が谷の上で砕けました。あなたは守り手<b style="color:#ffe9a8">Wren</b>。村・湖・遺跡・神社を自由に探索し、4つのクエストを達成しよう：<br>① 星のかけらを8個集める → ② 5つの名所を訪れる → ③ 4つの火鉢に火を灯す → ④ 村の長老のもとへ戻る',
+ start:'▶ ゲーム開始',
+ keysPC:'💻 PC操作：<b>WASD</b>移動 · <b>Shift</b>ダッシュ · <b>スペース</b>回避<br><b>クリック/J</b>攻撃 · <b>E</b>会話 · <b>M</b>マップ · <b>P</b>一時停止',
+ keysMobile:'📱 スマホ操作：左下スティックで移動（倒し切るとダッシュ）<br>右下ボタン：⚔️攻撃 · 💬会話 · 💨回避 · 🗺️マップ<br>縦画面・横画面どちらでもOK、横の方が広く見える',
+ atk:'⚔️攻撃',interactBtn:'💬会話',dashBtn:'💨回避',mapBtn:'🗺️マップ',
+ keeper:'✦ Wren、谷の守り手',stamina:'スタミナ',shards:'⭐ かけら   ',herbs:'🌿 薬草     ',braziers:'🔥 火鉢     ',
+ wonTitle:'🌅 谷がよみがえった — 自由探索！',wonDesc:'探索して、かけらを全部集めて、夜明けを楽しもう。',
+ hintPC:'WASD移動 · Shiftダッシュ · スペース回避 · クリック/J攻撃 · E会話 · Mマップ · P一時停止',
+ hintMobile:'スティック移動 · 攻撃/会話/回避/マップボタン',
+ dialogNextPC:'E / Enter ▸',dialogNextMobile:'会話ボタン ▸',
+ paused:'⏸ 一時停止',pausedHint:'Pキーで再開',mapTitle:'🗺  星落原野マップ',
+ mapClosePC:'Mキーで閉じる',mapCloseMobile:'マップボタンで閉じる',you:'あなた',talk:'[ E ] 話す',light:'E — 火を灯す',
+ q1t:'クエストI — 落ちた星明かり',q1d:'星のかけらを集める  ',q2t:'クエストII — 古き場所',q2d:'名所を訪れる  ',
+ q3t:'クエストIII — 谷に火を戻す',q3d:'火鉢に火を灯す（E）  ',q4t:'クエストIV — ミラ長老のもとへ',q4d:'残り火の村でミラ長老と話す',
+ startToast:'✦ クエストI — 谷に散らばる星のかけらを8個集めよう',
+ slimeToast:'💚 スライムを退けた！朝露でHP回復',brazierCold:'🔥 火鉢は冷たい…まず今のクエストを終えよう',
+ brazierLit:'🔥 火鉢に火が灯った！  {n} / 4',valleySings:'🌅 谷が再び歌う — 夜明けを取り戻した！自由探索解放。',
+ questDone2:'✦ クエスト完了！クエストII — 5つの名所を訪れよう（Mでマップ）',
+ questDone3:'✦ クエスト完了！クエストIII — Eで4つの火鉢に火を灯そう',questDone4:'✦ クエスト完了！クエストIV — ミラ長老のもとへ戻ろう',
+ shardToast:'⭐ 星のかけらを入手！合計 {n} 個',herbToast:'🌿 回復の薬草 — HP+3',
+ discovered:'{icon} 新しい名所：{name}  ({n}/5)',
+ ouchPC:'💥 痛い！クリック/Jで攻撃、スペースで回避',ouchMobile:'💥 痛い！攻撃ボタンで反撃、回避で逃げよう',
+ homeToast:'🌅 ミラ長老が見つけて家まで運んでくれた。HP回復。',
+ sceneShard:'⭐ 星のかけらを入手！合計 5 個',sceneLake:'🌙 新しい名所：月鏡湖  (2/5)',
+ sceneBrazier:'🔥 火鉢に火が灯った！  1 / 4',sceneNight:'🌙 夜が来た — ランタンの光を頼りに進もう',
+ lm_village:'残り火の村',lm_ruins:'ささやき遺跡',lm_lake:'月鏡湖',lm_summit:'老松の頂',lm_shrine:'沈んだ神社',
+ npc_elder:'ミラ長老',npc_finn:'漁師フィン',npc_bram:'鍛冶屋ブラム',
+ elder1:'Wren！昨夜、星が私たちの谷の上で砕けたのじゃ。',elder2:'星のかけらを8個集めるのじゃ。落ちた場所でうなる音がする。',elder3:'それから古き場所を訪れ、4つの火鉢に再び火を灯すのじゃ。',
+ finn1:'月鏡湖は今日も穏やかだ。かけら探しにぴったりだよ。',finn2:'スライムは遺跡の近くに巣を作ってる。ランタン杖を振れ！',finn3:'薬草は体力を回復する。光る緑のやつを摘むんだ。',
+ bram1:'いい杖だ。クリックで振って、スペースで回避だ。',bram2:'Shiftでダッシュだが、スタミナに気をつけな。',bram3:'4つの火鉢に火を灯せば、谷はまた歌うさ。'}
+};
+
+/* ---------- extra i18n: objective bar / intro / lore / landmark spots ---------- */
+const EXTRA_I18N={
+zh:{obj1:'收集星辰碎片',obj2:'探索未访地标',obj3:'点燃火盆',obj4:'回村找米拉长老',objFree:'自由探索山谷',arrived:'✦ 到达目标附近！',next:'下一句 ▸',skip:'跳过',introTitle:'🌠 昨夜，星星碎了',
+ intro1:'昨夜，一颗星星在山谷上空碎裂，黎明被锁在了碎片里。',intro2:'你是守护者Wren。没有星光，火盆熄灭，史莱姆在古老之地筑巢。',intro3:'收集8块星辰碎片，走遍5个地标，重新点燃4座火盆。',intro4:'最后回到余烬村，米拉长老在等你。跟着左侧目标箭头走吧！',
+ shardLore1:'碎片里有昨夜的星图。',shardLore2:'碎片嗡鸣，像远处的钟。',shardLore3:'碎片温暖，如握住晨光。',shardLore4:'碎片映出未亮的黎明。',
+ brazierLore1:'第一簇火唤醒了村庄的影子。',brazierLore2:'火光里，遗迹低语变轻了。',brazierLore3:'神社的水面映出了星光。',brazierLore4:'四火齐明，黎明松动了。',
+ lore_village:'余烬村的井水据说混着星尘。',lore_lake:'月镜湖只映月亮，不映人脸。',lore_ruins:'遗迹石碑刻着初代守护者的名字。',lore_summit:'老松山顶能听见整座山谷的风。',lore_shrine:'沉没神社供奉着坠落之星。',
+ spot_well:'🪣 井边',spot_lake:'🎣 湖畔',spot_tablet:'🪨 石碑',spot_pine:'🌲 老松',spot_altar:'⛩ 祭坛',
+ spotWellToast:'🪣 喝下星尘井水，生命与体力恢复！',spotLakeToast:'🎣 湖面泛起涟漪，捞到治愈草药，生命+3！',spotTabletToast:'🪨 石碑指引：最近的碎片已被标记！',spotPineToast:'🌲 山风祝福：体力全满，疾跑加速！',spotAltarToast:'⛩ 神社庇护：短暂无敌！',
+ spotHint:'[ E ] {name}',spotHintMobile:'点互动：{name}'},
+en:{obj1:'Gather star shards',obj2:'Visit new landmarks',obj3:'Light the braziers',obj4:'Return to Elder Mira',objFree:'Free-roam the valley',arrived:'✦ You reached the objective!',next:'Next ▸',skip:'Skip',introTitle:'🌠 Last night, the star broke',
+ intro1:'Last night a star shattered over the valley, locking the dawn inside its shards.',intro2:'You are Wren, its keeper. Without starlight the braziers died and slimes nested in the old places.',intro3:'Gather 8 star shards, walk the 5 landmarks, and relight the 4 braziers.',intro4:'Then return to Ember Village — Elder Mira waits. Follow the objective arrow on the left!',
+ shardLore1:'A star map glitters inside the shard.',shardLore2:'The shard hums like a distant bell.',shardLore3:'The shard is warm, like held dawn.',shardLore4:'The shard reflects an unlit morning.',
+ brazierLore1:'The first flame wakes the village shadows.',brazierLore2:'In the firelight, the ruins whisper softer.',brazierLore3:'The shrine water mirrors starlight again.',brazierLore4:'Four flames lit — the dawn stirs.',
+ lore_village:'Ember Village well water is said to hold stardust.',lore_lake:'Moonmirror Lake reflects the moon, never faces.',lore_ruins:'The ruin tablets bear the first keeper\u2019s name.',lore_summit:'From Old Pine Summit you can hear the whole valley wind.',lore_shrine:'The Sunken Shrine honors the fallen star.',
+ spot_well:'🪣 Well',spot_lake:'🎣 Lakeshore',spot_tablet:'🪨 Tablet',spot_pine:'🌲 Old Pine',spot_altar:'⛩ Altar',
+ spotWellToast:'🪣 Stardust water restores HP and stamina!',spotLakeToast:'🎣 Ripples! You found a healing herb, HP +3!',spotTabletToast:'🪨 The tablet marks the nearest shard!',spotPineToast:'🌲 Mountain wind: stamina full, sprint boosted!',spotAltarToast:'⛩ Shrine blessing: briefly invincible!',
+ spotHint:'[ E ] {name}',spotHintMobile:'Tap Talk: {name}'},
+es:{obj1:'Reúne fragmentos',obj2:'Visita lugares nuevos',obj3:'Enciende los braseros',obj4:'Vuelve con la Anciana Mira',objFree:'Explora el valle libre',arrived:'✦ ¡Llegaste al objetivo!',next:'Siguiente ▸',skip:'Saltar',introTitle:'🌠 Anoche la estrella se rompió',
+ intro1:'Anoche una estrella se rompió sobre el valle y el amanecer quedó en sus fragmentos.',intro2:'Eres Wren, su guardiana. Sin luz de estrella los braseros se apagaron y los slimes anidaron.',intro3:'Reúne 8 fragmentos, recorre los 5 lugares y reaviva los 4 braseros.',intro4:'Luego vuelve a Pueblo Brasa: la Anciana Mira te espera. ¡Sigue la flecha de la izquierda!',
+ shardLore1:'Dentro del fragmento brilla un mapa estelar.',shardLore2:'El fragmento zumba como una campana lejana.',shardLore3:'El fragmento es cálido, como amanecer en la mano.',shardLore4:'El fragmento refleja una mañana sin luz.',
+ brazierLore1:'La primera llama despierta las sombras del pueblo.',brazierLore2:'A la luz del fuego, las ruinas susurran más suave.',brazierLore3:'El agua del santuario refleja las estrellas.',brazierLore4:'Cuatro llamas: el amanecer se mueve.',
+ lore_village:'El agua del pozo de Pueblo Brasa guarda polvo de estrellas.',lore_lake:'El Lago Espejo de Luna refleja la luna, nunca rostros.',lore_ruins:'Las tablillas llevan el nombre de la primera guardiana.',lore_summit:'Desde la Cima del Pino Viejo se oye todo el viento del valle.',lore_shrine:'El Santuario Hundido honra la estrella caída.',
+ spot_well:'🪣 Pozo',spot_lake:'🎣 Orilla',spot_tablet:'🪨 Tablilla',spot_pine:'🌲 Pino Viejo',spot_altar:'⛩ Altar',
+ spotWellToast:'🪣 ¡El agua de estrellas restaura vida y resistencia!',spotLakeToast:'🎣 ¡Ondas! Hierba curativa, vida +3!',spotTabletToast:'🪨 ¡La tablilla marca el fragmento más cercano!',spotPineToast:'🌲 Viento de montaña: resistencia llena y más velocidad!',spotAltarToast:'⛩ Bendición del santuario: ¡invencible un rato!',
+ spotHint:'[ E ] {name}',spotHintMobile:'Toca Hablar: {name}'},
+ja:{obj1:'星のかけらを集める',obj2:'新しい名所を訪れる',obj3:'火鉢に火を灯す',obj4:'ミラ長老のもとへ戻る',objFree:'谷を自由に探索',arrived:'✦ 目標に到着！',next:'次へ ▸',skip:'スキップ',introTitle:'🌠 昨夜、星が砕けた',
+ intro1:'昨夜、星が谷の上で砕け、夜明けはかけらの中に閉じ込められた。',intro2:'あなたは守り手Wren。星明かりを失い火鉢は消え、スライムが古き場所に巣を作った。',intro3:'星のかけらを8個集め、5つの名所を巡り、4つの火鉢に再び火を灯そう。',intro4:'最後に残り火の村へ。ミラ長老が待っている。左の目標矢印を追おう！',
+ shardLore1:'かけらの中に星図がきらめく。',shardLore2:'かけらは遠くの鐘のようにうなる。',shardLore3:'かけらは暖かい。夜明けを握るようだ。',shardLore4:'かけらにまだ明けない朝が映る。',
+ brazierLore1:'最初の炎が村の影を目覚めさせる。',brazierLore2:'炎の光で遺跡のささやきが和らぐ。',brazierLore3:'神社の水面に星明かりが戻る。',brazierLore4:'四つの炎が揃い、夜明けが動き出す。',
+ lore_village:'残り火の村の井戸水には星屑が混じると言われる。',lore_lake:'月鏡湖は月だけを映し、顔は映さない。',lore_ruins:'遺跡の石碑には初代守り手の名が刻まれている。',lore_summit:'老松の頂では谷全体の風が聞こえる。',lore_shrine:'沈んだ神社は落ちた星を祀っている。',
+ spot_well:'🪣 井戸',spot_lake:'🎣 湖畔',spot_tablet:'🪨 石碑',spot_pine:'🌲 老松',spot_altar:'⛩ 祭壇',
+ spotWellToast:'🪣 星屑の井戸水でHPとスタミナ回復！',spotLakeToast:'🎣 波紋！回復の薬草、HP+3！',spotTabletToast:'🪨 石碑が一番近いかけらを示した！',spotPineToast:'🌲 山風の祝福：スタミナ全快、加速！',spotAltarToast:'⛩ 神社の加護：しばらく無敵！',
+ spotHint:'[ E ] {name}',spotHintMobile:'会話ボタン：{name}'}
+};
+for(const k in EXTRA_I18N)Object.assign(I18N[k],EXTRA_I18N[k]);
+
+
+const BRAZIER_I18N={
+zh:{lightBrazier:'🔥 点燃火盆',brazierNeedShards:'🔥 火盆未解锁：先收集星辰碎片 {n}/8',brazierNeedLandmarks:'🔥 火盆未解锁：先探索地标 {n}/5'},
+en:{lightBrazier:'🔥 Light the Brazier',brazierNeedShards:'🔥 Locked: gather star shards first {n}/8',brazierNeedLandmarks:'🔥 Locked: visit landmarks first {n}/5'},
+es:{lightBrazier:'🔥 Encender el brasero',brazierNeedShards:'🔥 Bloqueado: reúne fragmentos primero {n}/8',brazierNeedLandmarks:'🔥 Bloqueado: visita lugares primero {n}/5'},
+ja:{lightBrazier:'🔥 火鉢に火を灯す',brazierNeedShards:'🔥 未解放：まず星のかけらを集めよう {n}/8',brazierNeedLandmarks:'🔥 未解放：まず名所を訪れよう {n}/5'}};
+for(const k in BRAZIER_I18N)Object.assign(I18N[k],BRAZIER_I18N[k]);
+
+const LANG_HTML={zh:'zh-CN',en:'en',es:'es',ja:'ja'};
+let LANG='zh';
+try{const q=new URLSearchParams(location.search).get('lang');
+  LANG=(q&&I18N[q])?q:(localStorage.getItem('starfall-lang-v2')||'zh');}catch(e){}
+if(!I18N[LANG])LANG='zh';
+function t(k,vars){let s=(I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;
+  if(vars)for(const key in vars)s=s.split('{'+key+'}').join(vars[key]);return s}
+const LM_KEY={'Ember Village':'lm_village','Whispering Ruins':'lm_ruins','Moonmirror Lake':'lm_lake','Old Pine Summit':'lm_summit','Sunken Shrine':'lm_shrine'};
+function landmarkName(name){return t(LM_KEY[name]||name)}
+function npcName(n){return t('npc_'+n.id)}
+function npcLines(n){return [t(n.id+'1'),t(n.id+'2'),t(n.id+'3')]}
+function applyLang(){
+  document.documentElement.lang=LANG_HTML[LANG];
+  document.title=t(PLATFORM==='pc'?'titlePC':'titleMobile');
+  const set=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html};
+  set('subtitle',t(PLATFORM==='pc'?'subtitlePC':'subtitleMobile'));
+  set('story',t('story'));set('startBtn',t('start'));
+  set('keys',t(PLATFORM==='pc'?'keysPC':'keysMobile'));
+  set('btnAtk',t('atk'));set('btnE',t('interactBtn'));set('btnDash',t('dashBtn'));
+  document.querySelectorAll('#langBtns button').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+}
+function setLang(l){if(!I18N[l])return;LANG=l;
+  try{localStorage.setItem('starfall-lang-v2',l)}catch(e){}
+  toast=null;applyLang();if(typeof renderIntro==='function'&&intro)renderIntro();if(typeof updateHUD==='function')updateHUD()}
+document.querySelectorAll('#langBtns button').forEach(b=>{
+  b.addEventListener('click',e=>{e.stopPropagation();setLang(b.dataset.lang)});
+  b.addEventListener('touchstart',e=>{e.stopPropagation()},{passive:true});
+});
+applyLang();
+
+/* ================= Starfall Valley — original single-file open world game ================= */
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let VW=0,VH=0;
+function resize(){const w=Math.min(innerWidth,innerHeight*16/9);VW=canvas.width=Math.round(w);VH=canvas.height=Math.round(w*9/16)}
+addEventListener('resize',resize);resize();
+
+/* ---------- deterministic RNG ---------- */
+let seed=20261225;
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function rr(a,b){return a+rnd()*(b-a)}
+function pick(arr){return arr[Math.floor(rnd()*arr.length)]}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- world ---------- */
+const WORLD={w:3400,h:2600};
+const river=[];for(let y=-100;y<=WORLD.h+100;y+=90)river.push({x:2050+Math.sin(y*0.0016)*330,y});
+function riverX(y){return 2050+Math.sin(y*0.0016)*330}
+const lake={x:780,y:620,rx:330,ry:215};
+const landmarks=[
+ {name:'Ember Village',x:1150,y:1750,icon:'🏠'},
+ {name:'Whispering Ruins',x:2750,y:520,icon:'🏛'},
+ {name:'Moonmirror Lake',x:780,y:620,icon:'🌙'},
+ {name:'Old Pine Summit',x:420,y:300,icon:'🌲'},
+ {name:'Sunken Shrine',x:2900,y:2050,icon:'⛩'},
+];
+const trees=[],rocks=[],flowers=[],grassTufts=[],houses=[],braziers=[],shards=[],herbs=[],npcs=[],slimes=[],particles=[],fireflies=[];
+function clearOf(x,y,d){return dist(x,y,lake.x,lake.y)>lake.rx*0.95+d&&Math.abs(x-riverX(y))>150+d&&landmarks.every(l=>dist(x,y,l.x,l.y)>230)}
+for(let i=0;i<520;i++){const x=rr(60,WORLD.w-60),y=rr(60,WORLD.h-60);if(clearOf(x,y,10))trees.push({x,y,s:rr(.75,1.5),hue:rr(-14,20),pine:rnd()<.45,phase:rr(0,6.28)})}
+for(let i=0;i<150;i++){const x=rr(60,WORLD.w-60),y=rr(60,WORLD.h-60);if(clearOf(x,y,-40))rocks.push({x,y,s:rr(.5,1.6),rot:rr(0,6.28)})}
+for(let i=0;i<900;i++){const x=rr(30,WORLD.w-30),y=rr(30,WORLD.h-30);if(Math.abs(x-riverX(y))>105)flowers.push({x,y,c:pick(['#ffd166','#ff8fab','#cdb4ff','#ffffff','#ffb703']),s:rr(2,4.2)})}
+for(let i=0;i<1400;i++){grassTufts.push({x:rr(20,WORLD.w-20),y:rr(20,WORLD.h-20),s:rr(5,11),ph:rr(0,6.28)})}
+[[1020,1620],[1280,1620],[1150,1900],[950,1830],[1360,1840]].forEach((p,i)=>houses.push({x:p[0],y:p[1],w:150,h:115,roof:pick(['#b5542d','#8c4a6e','#44648f','#a63d40']),flip:i%2}));
+[[620,420],[2750,520],[2900,2050],[1150,1420]].forEach(p=>braziers.push({x:p[0],y:p[1],lit:false}));
+for(let i=0;i<36;i++){let x,y,tries=0;do{x=rr(120,WORLD.w-120);y=rr(120,WORLD.h-120);tries++}while(!clearOf(x,y,-120)&&tries<40);shards.push({x,y,got:false,ph:rr(0,6.28)})}
+for(let i=0;i<26;i++){const x=rr(100,WORLD.w-100),y=rr(100,WORLD.h-100);if(clearOf(x,y,-60))herbs.push({x,y,got:false})}
+npcs.push(
+ {id:'elder',name:'Elder Mira',x:1150,y:1690,c:'#e8b4f0',hat:'#7b4b94',lines:["Wren! The star broke over our valley last night.","Gather 8 star shards, child. They hum where they fell.","Then visit the old places, and relight the four braziers."]},
+ {id:'finn',name:'Finn the Fisher',x:1180,y:820,c:'#8fd0ff',hat:'#2d6a8c',lines:["Moonmirror Lake is calm today. Perfect for shard-hunting.","Slimes nest near the ruins — swing that lantern staff of yours!","Herbs restore your strength. Pick the glowing green ones."]},
+ {id:'bram',name:'Bram the Smith',x:1330,y:1760,c:'#ffb27d',hat:'#8c4a2d',lines:["Fine staff you've got. Click to swing, Space to dash.","Sprint with Shift, but mind your stamina bar.","Light all four braziers and the valley will sing again."]},
+);
+for(let i=0;i<16;i++){const a=landmarks[1+i%4];slimes.push({x:a.x+rr(-380,380),y:a.y+rr(-320,320),hp:3,vx:0,vy:0,ph:rr(0,6.28),hurt:0,home:{x:a.x,y:a.y}})}
+for(let i=0;i<70;i++)fireflies.push({x:rr(0,WORLD.w),y:rr(0,WORLD.h),ph:rr(0,6.28)});
+
+/* ---------- game state ---------- */
+const player={x:1150,y:1810,vx:0,vy:0,r:17,hp:10,maxhp:10,stam:100,face:1,walk:0,swing:0,dash:0,invuln:0};
+const cam={x:player.x,y:player.y};
+let started=false,paused=false,showMap=false,won=false,time=0,dayT=0.32; // dayT 0..1, .32 = morning
+let shardCount=0,herbCount=0,visited=new Set(['Ember Village']),litCount=0,quest=0;
+let dialog=null,toast=null,shake=0;
+let intro=null,suppressIntro=false,questFlash=0,arrivedKey='',boostT=0,shieldT=0,markedShard=null;
+const landmarkSpots=[
+ {id:'well',lm:'Ember Village',x:1020,y:1750,icon:'🪣',cd:0},
+ {id:'lake',lm:'Moonmirror Lake',x:1120,y:620,icon:'🎣',cd:0},
+ {id:'tablet',lm:'Whispering Ruins',x:2620,y:520,icon:'🪨',cd:0},
+ {id:'pine',lm:'Old Pine Summit',x:420,y:390,icon:'🌲',cd:0},
+ {id:'altar',lm:'Sunken Shrine',x:2900,y:2190,icon:'⛩',cd:0}];
+const quests=[
+ {get title(){return t('q1t')},desc:()=>t('q1d')+Math.min(shardCount,8)+' / 8'},
+ {get title(){return t('q2t')},desc:()=>t('q2d')+visited.size+' / 5'},
+ {get title(){return t('q3t')},desc:()=>t('q3d')+litCount+' / 4'},
+ {get title(){return t('q4t')},desc:()=>t('q4d')},
+];
+const keys={},mouse={x:0,y:0,down:false};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+  if(e.key===' '){e.preventDefault();tryDash()}
+  if(e.key.toLowerCase()==='e'){if(intro)advanceIntro();else if(dialog)advanceDialog();else interact()}
+  else if(e.key==='Enter'){if(intro)advanceIntro();else if(dialog)advanceDialog()}
+  else if(e.key==='Escape'&&intro)endIntro();
+  if(e.key.toLowerCase()==='j')swing();
+  if(e.key.toLowerCase()==='m')showMap=!showMap;
+  if(e.key.toLowerCase()==='p'&&started)paused=!paused;
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*VW/r.width;mouse.y=(e.clientY-r.top)*VH/r.height});
+canvas.addEventListener('mousedown',()=>{if(started&&!dialog)swing()});
+
+const joy={active:false,dx:0,dy:0,id:null};
+document.getElementById('startBtn').onclick=startGame;
+function startGame(){started=true;document.body.classList.add('started');sfx(660);document.getElementById('overlay').classList.add('hidden');
+  if(suppressIntro){showToast(t('startToast'))}else{intro={line:0};renderIntro()}}
+function renderIntro(){const box=document.getElementById('introBox');if(!box)return;
+  if(!intro){box.classList.remove('open');return}
+  box.classList.add('open');
+  document.getElementById('introTitle').textContent=t('introTitle');
+  document.getElementById('introText').textContent=t('intro'+(intro.line+1));
+  document.getElementById('introNext').textContent=intro.line>=3?t('start'):t('next');
+  document.getElementById('introSkip').textContent=t('skip')}
+function advanceIntro(){if(!intro)return;intro.line++;sfx(740);
+  if(intro.line>3)endIntro();else renderIntro()}
+function endIntro(){intro=null;renderIntro();showToast(t('startToast'));updateHUD()}
+function currentTarget(){
+  if(won)return null;
+  if(quest===0){let best=null,bd=1e18;shards.forEach(sh=>{if(!sh.got){const d=dist(player.x,player.y,sh.x,sh.y);if(d<bd){bd=d;best=sh}}});
+    return best?{x:best.x,y:best.y,key:'shard'+shards.indexOf(best),label:t('obj1')+' '+Math.min(shardCount,8)+'/8'}:null}
+  if(quest===1){let best=null,bd=1e18;landmarks.forEach(l=>{if(!visited.has(l.name)){const d=dist(player.x,player.y,l.x,l.y);if(d<bd){bd=d;best=l}}});
+    return best?{x:best.x,y:best.y,key:'lm'+best.name,label:t('obj2')+' · '+landmarkName(best.name)+' '+visited.size+'/5'}:null}
+  if(quest===2){let best=null,bd=1e18;braziers.forEach(b=>{if(!b.lit){const d=dist(player.x,player.y,b.x,b.y);if(d<bd){bd=d;best=b}}});
+    return best?{x:best.x,y:best.y,key:'br'+braziers.indexOf(best),label:t('obj3')+' '+litCount+'/4'}:null}
+  const elder=npcs[0];return{x:elder.x,y:elder.y,key:'elder',label:t('obj4')}}
+function nearestInteractable(){
+  let best=null,bd=1e18;
+  npcs.forEach(n=>{const d=dist(player.x,player.y,n.x,n.y);if(d<125&&d<bd){bd=d;best={kind:'npc',o:n,x:n.x,y:n.y,label:t('talk')}}});
+  braziers.forEach(b=>{if(!b.lit){const d=dist(player.x,player.y,b.x,b.y);if(d<175&&d<bd){bd=d;best={kind:'brazier',o:b,x:b.x,y:b.y-40,label:PLATFORM==='pc'?t('light'):t('lightBrazier')}}}});
+  landmarkSpots.forEach(sp=>{const d=dist(player.x,player.y,sp.x,sp.y);
+    if(d<125&&d<bd){bd=d;best={kind:'spot',o:sp,x:sp.x,y:sp.y,label:t(PLATFORM==='pc'?'spotHint':'spotHintMobile',{name:t('spot_'+sp.id)})}}});
+  return best}
+function useSpot(sp){
+  burst(sp.x,sp.y-20,'#ffe9a8',26,3);sfx(920);
+  if(sp.id==='well'){player.hp=player.maxhp;player.stam=100;showToast(t('spotWellToast'))}
+  else if(sp.id==='lake'){player.hp=Math.min(player.maxhp,player.hp+3);herbCount++;showToast(t('spotLakeToast'))}
+  else if(sp.id==='tablet'){let bd=1e18;markedShard=null;shards.forEach(sh=>{if(!sh.got){const d=dist(player.x,player.y,sh.x,sh.y);if(d<bd){bd=d;markedShard=sh}}});
+    showToast(t('spotTabletToast'))}
+  else if(sp.id==='pine'){player.stam=100;boostT=20;showToast(t('spotPineToast'))}
+  else if(sp.id==='altar'){shieldT=12;player.invuln=Math.max(player.invuln,12);showToast(t('spotAltarToast'))}
+  updateHUD()}
+function showToast(t){toast={t,until:time+4.5}}
+function tryDash(){if(!started||paused||dialog||player.stam<22||player.dash>0)return;
+  player.dash=.22;player.stam-=22;burst(player.x,player.y,'#ffe9a8',10,2.2)}
+function swing(){if(!started||paused||player.swing>0)return;player.swing=.28;
+  const wx=cam.x-VW/2+mouse.x,wy=cam.y-VH/2+mouse.y;
+  player.face=wx>=player.x?1:-1;
+  slimes.forEach(s=>{if(s.hp>0&&dist(player.x,player.y,s.x,s.y)<105){
+    s.hp--;s.hurt=.25;const a=Math.atan2(s.y-player.y,s.x-player.x);
+    s.vx+=Math.cos(a)*7;s.vy+=Math.sin(a)*7;burst(s.x,s.y,'#9be15d',12,3);
+    if(s.hp<=0){burst(s.x,s.y,'#c6ff8a',30,4);showToast(t('slimeToast'));player.hp=Math.min(player.maxhp,player.hp+2)}}})}
+function burst(x,y,c,n,sp){for(let i=0;i<n;i++){const a=rr(0,6.28),v=rr(.4,sp);
+  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,life:rr(.4,1),c,s:rr(2,5)})}}
+function nearestBrazier(maxD){let best=null,bd=1e18;
+  braziers.forEach(b=>{if(!b.lit){const d=dist(player.x,player.y,b.x,b.y);if(d<maxD&&d<bd){bd=d;best=b}}});return best}
+function brazierNeedText(){return quest===0?t('brazierNeedShards',{n:Math.min(shardCount,8)}):t('brazierNeedLandmarks',{n:visited.size})}
+function lightBrazier(b){if(!b||b.lit)return false;
+  if(quest<2){showToast(brazierNeedText());sfx(330);return false}
+  b.lit=true;litCount++;burst(b.x,b.y-40,'#ffb347',42,3.4);shake=4;sfx(587);setTimeout(()=>sfx(880),140);
+  const _bq=quest;checkQuest();const _bl=t('brazierLit',{n:litCount})+' '+t('brazierLore'+litCount);if(quest!==_bq&&toast)toast.t=_bl+' '+toast.t;else showToast(_bl);
+  updateHUD();return true}
+function interact(){if(!started||paused||dialog||intro)return;
+  /* brazier priority: within range, interact always lights it (stage permitting) */
+  const bb=nearestBrazier(190);
+  if(bb&&quest>=2){lightBrazier(bb);return}
+  const near=nearestInteractable();if(!near){if(bb)showToast(brazierNeedText());return}
+  if(near.kind==='npc'){dialog={npc:near.o,line:0};return}
+  if(near.kind==='spot'){useSpot(near.o);return}
+  lightBrazier(near.o)}
+let _brazierBtnState='';
+function updateBrazierBtn(){const btn=document.getElementById('brazierBtn');if(!btn)return;
+  const b=(started&&!paused&&!dialog&&!intro&&!showMap)?nearestBrazier(200):null;
+  const state=b?(quest>=2?'light':'locked'+quest+'-'+(quest===0?shardCount:visited.size))+'|'+LANG:'';
+  if(state===_brazierBtnState)return;_brazierBtnState=state;
+  if(!b){btn.classList.remove('show','locked');btn.textContent='';return}
+  btn.textContent=quest>=2?t('lightBrazier'):brazierNeedText();
+  btn.classList.toggle('locked',quest<2);btn.classList.add('show')}
+(function(){const btn=document.getElementById('brazierBtn');if(!btn)return;let lastTouch=0;
+  const fire=e=>{e.preventDefault();e.stopPropagation();const now=Date.now();
+    if(e.type==='touchstart')lastTouch=now;else if(now-lastTouch<700)return; /* ignore synthetic click after touch */
+    if(!started||paused||dialog||intro)return;const b=nearestBrazier(220);if(b)lightBrazier(b)};
+  btn.addEventListener('touchstart',fire,{passive:false});
+  btn.addEventListener('click',fire)})();
+function advanceDialog(){if(!dialog)return;dialog.line++;
+  if(dialog.line>=dialog.npc.lines.length){const n=dialog.npc;dialog=null;
+    if(n.name==='Elder Mira'&&quest===3&&!won){won=true;questFanfare();burst(player.x,player.y-30,'#ffe9a8',90,5);
+      showToast(t('valleySings'))}}}
+function questFanfare(){[659,784,988,1319].forEach((f,i)=>setTimeout(()=>sfx(f),i*130));
+  questFlash=1;arrivedKey='';burst(player.x,player.y-40,'#ffe9a8',70,4.6);shake=Math.max(shake,3);
+  const ob=document.getElementById('objBar');if(ob){ob.classList.remove('pulse');void ob.offsetWidth;ob.classList.add('pulse')}}
+function checkQuest(){const _q=quest;setTimeout(()=>{if(quest!==_q){document.getElementById('iconQuest').classList.add('hasDot');questFanfare()}},0);
+  if(quest===0&&shardCount>=8){quest=1;showToast(t('questDone2'))}
+  else if(quest===1&&visited.size>=5){quest=2;showToast(t('questDone3'))}
+  else if(quest===2&&litCount>=4){quest=3;showToast(t('questDone4'))}}
+
+
+/* ---------- DOM HUD (avatar / icons / collapsible panels) ---------- */
+let VOLUME=70;try{const _v=localStorage.getItem('starfall-vol');if(_v!==null&&!isNaN(+_v))VOLUME=Math.max(0,Math.min(100,+_v))}catch(e){}
+let audioCtx=null;
+function sfx(freq){if(!VOLUME)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.type='sine';
+  g.gain.setValueAtTime(VOLUME/100*.12,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.35);
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.36)}catch(e){}}
+const PANELS=['questPanel','bagPanel','settingsPanel'];
+function togglePanel(id){PANELS.forEach(p=>{const el=document.getElementById(p);
+  if(p===id)el.classList.toggle('open');else el.classList.remove('open')});
+  document.getElementById('iconQuest').classList.toggle('on',document.getElementById('questPanel').classList.contains('open'));
+  document.getElementById('iconBag').classList.toggle('on',document.getElementById('bagPanel').classList.contains('open'));
+  document.getElementById('iconSettings').classList.toggle('on',document.getElementById('settingsPanel').classList.contains('open'));
+  if(id==='questPanel')document.getElementById('iconQuest').classList.remove('hasDot');
+  updateHUD()}
+function questProgress(){if(won)return 1;
+  return [Math.min(shardCount,8)/8,visited.size/5,litCount/4,0][quest]||0}
+function updateHUD(){updateBrazierBtn();
+  {const tg=currentTarget(),ot=document.getElementById('objText'),od=document.getElementById('objDist'),oa=document.getElementById('objArrow');
+   if(ot&&od&&oa){if(tg){const d=dist(player.x,player.y,tg.x,tg.y);
+       ot.textContent='✦ '+tg.label;od.textContent=Math.max(0,Math.round(d/10))+'m';
+       oa.style.transform='rotate('+Math.round(Math.atan2(tg.y-player.y,tg.x-player.x)*180/Math.PI)+'deg)';oa.style.opacity='1'}
+     else{ot.textContent='🌅 '+t('objFree');od.textContent='';oa.style.opacity='.35'}}}
+  const set=(id,txt)=>{const el=document.getElementById(id);if(el&&el.textContent!==txt)el.textContent=txt};
+  set('avatarLv',t('level'));set('lblQuest',t('questBtn'));set('lblMap',t('mapBtn2'));
+  set('lblBag',t('bagBtn'));set('lblSettings',t('settingsBtn'));
+  set('questPanelTitle','📜 '+t('currentQuest'));set('questListTitle',t('allQuests'));
+  set('questNowTitle',won?t('wonTitle'):quests[quest].title);
+  set('questNowDesc',won?t('wonDesc'):quests[quest].desc());
+  const qp=document.querySelector('#questProg>i');if(qp)qp.style.width=(questProgress()*100)+'%';
+  const ql=document.getElementById('questList');
+  if(ql){const html=quests.map((q,i)=>{
+    const st=won||i<quest?'done':i===quest?'now':'todo';
+    const mark=st==='done'?'✅ '+t('questDoneMark'):st==='now'?'▶ '+t('questNowMark'):'🔒 '+t('questTodoMark');
+    return '<div class="qrow '+st+'"><span class="st">'+mark+'</span><span>'+q.title+'<br><small style="color:var(--mut)">'+q.desc()+'</small></span></div>'}).join('');
+    if(ql._html!==html){ql.innerHTML=html;ql._html=html}}
+  set('bagTitle','🎒 '+t('bagTitle'));
+  set('bagShards',t('shards').trim());set('bagShardsN',shardCount+' / 36');
+  set('bagHerbs',t('herbs').trim());set('bagHerbsN',''+herbCount);
+  set('bagBraziers',t('braziers').trim());set('bagBraziersN',litCount+' / 4');
+  const hh=Math.floor(dayT*24),mm=Math.floor((dayT*24-hh)*60);
+  set('bagClock','🕐 '+t('clockLabel'));
+  set('bagClockN',(daylight()>.55?'☀️ ':daylight()>.22?'🌇 ':'🌙 ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'));
+  set('settingsTitle','⚙️ '+t('settingsBtn'));set('langLabel',t('language'));
+  set('volLabel',t('volume')+' '+VOLUME+'%');set('controlsLabel',t('controls'));
+  const ct=document.getElementById('controlsText');
+  const chtml=t(PLATFORM==='pc'?'keysPC':'keysMobile');if(ct&&ct._h!==chtml){ct.innerHTML=chtml;ct._h=chtml}
+  const hp=document.getElementById('hpFill'),st=document.getElementById('stamFill');
+  if(hp)hp.style.width=(player.hp/player.maxhp*100)+'%';
+  if(st)st.style.width=player.stam+'%';
+}
+(function(){
+  const bind=(id,fn)=>{const el=document.getElementById(id);if(!el)return;
+    el.addEventListener('click',e=>{e.stopPropagation();fn()});
+    el.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true})};
+  bind('iconQuest',()=>togglePanel('questPanel'));
+  bind('objBar',()=>togglePanel('questPanel'));
+  bind('introNext',()=>advanceIntro());
+  bind('introSkip',()=>endIntro());
+  bind('iconBag',()=>togglePanel('bagPanel'));
+  bind('iconSettings',()=>togglePanel('settingsPanel'));
+  bind('iconMap',()=>{showMap=!showMap;
+    document.getElementById('iconMap').classList.toggle('on',showMap)});
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation();togglePanel(b.dataset.close)}));
+  const vr=document.getElementById('volRange');vr.value=VOLUME;
+  vr.addEventListener('input',()=>{VOLUME=+vr.value;
+    try{localStorage.setItem('starfall-vol',VOLUME)}catch(e){}updateHUD()});
+  vr.addEventListener('change',()=>sfx(880));
+})();
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;dayT=(dayT+dt/240)%1; // full day = 4 minutes
+  if(toast&&time>toast.until)toast=null;
+  if(!started||paused)return;
+  if(boostT>0)boostT-=dt;if(shieldT>0)shieldT-=dt;if(questFlash>0)questFlash=Math.max(0,questFlash-dt*1.4);
+  if(intro){particles.forEach(p=>{const pk=dt*60;p.x+=p.vx*pk;p.y+=p.vy*pk;p.life-=dt});
+    for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);return}
+  {const tg=currentTarget();if(tg){const d=dist(player.x,player.y,tg.x,tg.y);
+    if(d<95&&arrivedKey!==tg.key){arrivedKey=tg.key;showToast(t('arrived'));sfx(1175);
+      burst(tg.x,tg.y-24,'#ffd166',30,3.4);
+      const ob=document.getElementById('objBar');if(ob){ob.classList.remove('pulse');void ob.offsetWidth;ob.classList.add('pulse')}}}}
+  if(!dialog){
+    let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+    let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+    if(joy.active){dx=joy.dx;dy=joy.dy}
+    const sprint=((keys['shift'])||(joy.active&&Math.hypot(joy.dx,joy.dy)>.92))&&player.stam>1&&(dx||dy);
+    if(sprint)player.stam=Math.max(0,player.stam-26*dt);else player.stam=Math.min(100,player.stam+15*dt);
+    if(player.dash>0&&!dx&&!dy)dx=player.face;
+    const len=Math.hypot(dx,dy)||1,mag=joy.active?Math.min(1,Math.hypot(dx,dy)):1,k=dt*60;let sp=(sprint?5.6:3.4)*(boostT>0?1.35:1);
+    if(player.dash>0){player.dash-=dt;sp=11;burst(player.x,player.y+12,'rgba(255,233,168,.8)',1,.6)}
+    if(dx||dy){player.x+=dx/len*sp*mag*k;player.y+=dy/len*sp*mag*k;player.walk+=dt*(sprint?13:9);if(dx)player.face=dx>0?1:-1}
+    player.x=clamp(player.x,45,WORLD.w-45);player.y=clamp(player.y,45,WORLD.h-45);
+    // gentle tree collision
+    for(const t of trees){const d=dist(player.x,player.y,t.x,t.y);if(d<26*t.s&&d>0){
+      player.x+=(player.x-t.x)/d*1.6*k;player.y+=(player.y-t.y)/d*1.6*k}}
+  }
+  if(player.swing>0)player.swing-=dt;
+  if(player.invuln>0)player.invuln-=dt;
+  const ck=1-Math.pow(.92,dt*60);
+  cam.x=lerp(cam.x,clamp(player.x,VW/2-200,WORLD.w-VW/2+200),ck);
+  cam.y=lerp(cam.y,clamp(player.y,VH/2-160,WORLD.h-VH/2+160),ck);
+  // pickups
+  shards.forEach(s=>{if(!s.got&&dist(player.x,player.y,s.x,s.y)<42){s.got=true;shardCount++;
+    burst(s.x,s.y,'#ffe9a8',22,3);sfx(1046);const _sq=quest;checkQuest();const _sl=t('shardToast',{n:shardCount})+' '+t('shardLore'+((shardCount-1)%4+1));if(quest!==_sq&&toast)toast.t=_sl+' '+toast.t;else showToast(_sl)}});
+  herbs.forEach(h=>{if(!h.got&&dist(player.x,player.y,h.x,h.y)<38){h.got=true;herbCount++;
+    player.hp=Math.min(player.maxhp,player.hp+3);burst(h.x,h.y,'#8aff9e',16,2.4);
+    showToast(t('herbToast'))}});
+  landmarks.forEach(l=>{if(!visited.has(l.name)&&dist(player.x,player.y,l.x,l.y)<190){
+    visited.add(l.name);sfx(880);burst(l.x,l.y-30,'#cfe0ff',34,3.6);const _lq=quest;checkQuest();const _ll=t('discovered',{icon:l.icon,name:landmarkName(l.name),n:visited.size})+' '+t('lore_'+LM_KEY[l.name].slice(3));if(quest!==_lq&&toast)toast.t=_ll+' '+toast.t;else showToast(_ll)}});
+  // slimes
+  slimes.forEach(s=>{if(s.hp<=0)return;s.ph+=dt*6;if(s.hurt>0)s.hurt-=dt;
+    const d=dist(player.x,player.y,s.x,s.y);
+    const sk=dt*60;
+    if(d<300&&d>34){const a=Math.atan2(player.y-s.y,player.x-s.x);s.vx+=Math.cos(a)*.09*sk;s.vy+=Math.sin(a)*.09*sk}
+    else if(dist(s.x,s.y,s.home.x,s.home.y)>420){const a=Math.atan2(s.home.y-s.y,s.home.x-s.x);s.vx+=Math.cos(a)*.05*sk;s.vy+=Math.sin(a)*.05*sk}
+    const fr=Math.pow(.92,sk);s.vx*=fr;s.vy*=fr;s.x+=s.vx*sk;s.y+=s.vy*sk;
+    if(d<40&&player.invuln<=0){player.hp-=1;player.invuln=1;shake=6;burst(player.x,player.y,'#ff7d7d',14,3);
+      showToast(t(PLATFORM==='pc'?'ouchPC':'ouchMobile'));
+      if(player.hp<=0){player.hp=player.maxhp;player.x=1150;player.y=1810;showToast(t('homeToast'))}}});
+  particles.forEach(p=>{const pk=dt*60;p.x+=p.vx*pk;p.y+=p.vy*pk;p.vy+=.05*pk;p.life-=dt});
+  for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);
+  if(shake>0)shake=Math.max(0,shake-dt*14);
+}
+/* daylight 0=night 1=day */
+function daylight(){const t=dayT;return clamp(Math.sin((t-.25)*Math.PI*2)*1.6+.55,0,1)}
+
+/* ---------- drawing helpers ---------- */
+function shadow(x,y,rx){ctx.fillStyle='rgba(20,40,20,.28)';ctx.beginPath();ctx.ellipse(x,y,rx,rx*.34,0,0,6.29);ctx.fill()}
+function drawTree(t){
+  shadow(t.x,t.y+6,30*t.s);
+  ctx.fillStyle='#6b4632';ctx.fillRect(t.x-5*t.s,t.y-26*t.s,10*t.s,30*t.s);
+  const sway=Math.sin(time*1.1+t.phase)*2.2;
+  if(t.pine){
+    for(let i=0;i<3;i++){const w=(46-i*11)*t.s,y=t.y-(24+i*26)*t.s;
+      ctx.fillStyle=`hsl(${148+t.hue},42%,${24+i*5}%)`;
+      ctx.beginPath();ctx.moveTo(t.x-w/2+sway*(i+1)*.4,y);ctx.lineTo(t.x+sway*(i+1)*.4,y-42*t.s);ctx.lineTo(t.x+w/2+sway*(i+1)*.4,y);ctx.closePath();ctx.fill()}
+  }else{
+    const cols=[`hsl(${105+t.hue},48%,30%)`,`hsl(${100+t.hue},52%,38%)`,`hsl(${92+t.hue},58%,47%)`];
+    [[0,-58,40],[-28,-42,29],[28,-42,29],[0,-84,30]].forEach((c,i)=>{
+      ctx.fillStyle=cols[Math.min(i,2)];ctx.beginPath();
+      ctx.arc(t.x+c[0]*t.s+sway,t.y+c[1]*t.s,c[2]*t.s,0,6.29);ctx.fill()});
+    ctx.fillStyle='rgba(255,240,180,.35)';
+    [[-14,-78],[12,-62],[2,-96]].forEach(c=>{ctx.beginPath();ctx.arc(t.x+c[0]*t.s+sway,t.y+c[1]*t.s,5*t.s,0,6.29);ctx.fill()});
+  }
+}
+function drawHouse(h){
+  shadow(h.x,h.y+h.h/2+8,h.w*.62);
+  ctx.fillStyle='#f2e3c6';ctx.fillRect(h.x-h.w/2,h.y-h.h/2,h.w,h.h);
+  ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(h.x-h.w/2,h.y+h.h/2-16,h.w,16);
+  ctx.fillStyle=h.roof;ctx.beginPath();
+  ctx.moveTo(h.x-h.w/2-18,h.y-h.h/2+6);ctx.lineTo(h.x,h.y-h.h/2-62);ctx.lineTo(h.x+h.w/2+18,h.y-h.h/2+6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();
+  ctx.moveTo(h.x-h.w/2-18,h.y-h.h/2+6);ctx.lineTo(h.x,h.y-h.h/2-62);ctx.lineTo(h.x,h.y-h.h/2+6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#7a4d2a';ctx.fillRect(h.x-17,h.y+h.h/2-58,34,58);
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(h.x+10,h.y+h.h/2-29,3.4,0,6.29);ctx.fill();
+  const glow=1-daylight();
+  [[-46,-8],[46,-8]].forEach(w=>{ctx.fillStyle=glow>.35?'#ffe08a':'#9fd4e8';
+    ctx.save();if(glow>.35){ctx.shadowColor='#ffca55';ctx.shadowBlur=22}
+    ctx.fillRect(h.x+w[0]-15,h.y+w[1]-15,30,30);ctx.restore();
+    ctx.strokeStyle='#7a4d2a';ctx.lineWidth=3;ctx.strokeRect(h.x+w[0]-15,h.y+w[1]-15,30,30);
+    ctx.beginPath();ctx.moveTo(h.x+w[0],h.y+w[1]-15);ctx.lineTo(h.x+w[0],h.y+w[1]+15);ctx.stroke()});
+  ctx.fillStyle='#8a8f98';ctx.fillRect(h.x+h.w/4,h.y-h.h/2-58,20,40);
+  for(let i=0;i<3;i++){ctx.fillStyle=`rgba(255,255,255,${.34-i*.1})`;ctx.beginPath();
+    ctx.arc(h.x+h.w/4+10+Math.sin(time*1.4+i)*5,h.y-h.h/2-72-i*20,8+i*5,0,6.29);ctx.fill()}
+}
+function drawFigure(x,y,c,hat,face,walk,isPlayer){
+  shadow(x,y+22,20);
+  const bob=Math.abs(Math.sin(walk))*3.2,leg=Math.sin(walk)*7;
+  ctx.strokeStyle='#3a3f5c';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-4,y+8-bob);ctx.lineTo(x-4+leg,y+22);ctx.moveTo(x+5,y+8-bob);ctx.lineTo(x+5-leg,y+22);ctx.stroke();
+  ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y-8-bob,16,19,0,0,6.29);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(x+6,y-4-bob,10,15,.3,0,6.29);ctx.fill();
+  ctx.fillStyle='#ffd9b3';ctx.beginPath();ctx.arc(x,y-34-bob,12.5,0,6.29);ctx.fill();
+  ctx.fillStyle=hat;ctx.beginPath();ctx.arc(x,y-39-bob,13.5,Math.PI,0);ctx.fill();
+  ctx.fillRect(x-17,y-41-bob,34,5);
+  ctx.fillStyle='#2b2b3a';
+  ctx.beginPath();ctx.arc(x+face*4.5,y-33-bob,1.9,0,6.29);ctx.arc(x+face*10,y-33-bob,1.9,0,6.29);ctx.fill();
+  ctx.fillStyle='rgba(255,140,160,.55)';ctx.beginPath();ctx.arc(x+face*11,y-28-bob,3.4,0,6.29);ctx.fill();
+  if(isPlayer){ // lantern staff
+    const sw=player.swing>0?Math.sin((.28-player.swing)/.28*Math.PI)*1.5:0;
+    const a=face>0?-.5+sw:Math.PI+.5-sw;
+    const hx=x+face*15,hy=y-12-bob,tx=hx+Math.cos(a)*52,ty=hy+Math.sin(a)*52;
+    ctx.strokeStyle='#7a4d2a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.save();ctx.shadowColor='#ffca55';ctx.shadowBlur=26+Math.sin(time*5)*7;
+    ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(tx,ty,9.5,0,6.29);ctx.fill();ctx.restore();
+    ctx.strokeStyle='#b5542d';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(tx,ty,9.5,0,6.29);ctx.stroke();
+    ctx.fillStyle='#ff9d3c';ctx.beginPath();ctx.arc(tx,ty,4.2+Math.sin(time*7)*1.1,0,6.29);ctx.fill();
+  }
+}
+function drawSlime(s){
+  if(s.hp<=0)return;
+  const sq=1+Math.sin(s.ph)*.13;shadow(s.x,s.y+16,24);
+  ctx.fillStyle=s.hurt>0?'#eaffea':'rgba(110,220,110,.88)';
+  ctx.beginPath();ctx.ellipse(s.x,s.y,25*sq,20/sq,0,0,6.29);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(s.x-8,s.y-9,9,6,-.5,0,6.29);ctx.fill();
+  ctx.fillStyle='#1d4023';
+  ctx.beginPath();ctx.arc(s.x-8,s.y-1,3,0,6.29);ctx.arc(s.x+8,s.y-1,3,0,6.29);ctx.fill();
+  ctx.strokeStyle='#1d4023';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(s.x,s.y+7,6,.15*Math.PI,.85*Math.PI);ctx.stroke();
+  for(let i=0;i<3;i++){ctx.fillStyle=i<s.hp?'#7be382':'rgba(0,0,0,.25)';
+    ctx.beginPath();ctx.arc(s.x-12+i*12,s.y-30,4,0,6.29);ctx.fill()}
+}
+
+/* ---------- main draw ---------- */
+function draw(){
+  const dl=daylight();
+  const shx=shake?rr(-shake,shake):0,shy=shake?rr(-shake,shake):0;
+  const ox=cam.x-VW/2+shx,oy=cam.y-VH/2+shy;
+  // ground
+  const g=ctx.createLinearGradient(0,0,0,VH);
+  g.addColorStop(0,`hsl(102,44%,${30+dl*13}%)`);g.addColorStop(1,`hsl(112,46%,${24+dl*11}%)`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.save();ctx.translate(-ox,-oy);
+  // meadow patches (deterministic pattern)
+  for(let i=0;i<130;i++){const px=((i*733)%WORLD.w),py=((i*1049)%WORLD.h);
+    if(px<ox-260||px>ox+VW+260||py<oy-260||py>oy+VH+260)continue;
+    ctx.fillStyle=i%2?'rgba(255,255,190,.055)':'rgba(20,80,30,.10)';
+    ctx.beginPath();ctx.ellipse(px,py,150+(i%5)*46,84+(i%3)*38,i,0,6.29);ctx.fill()}
+  // paths between landmarks
+  ctx.strokeStyle='rgba(216,183,128,.75)';ctx.lineCap='round';
+  [[1150,1750,780,620],[1150,1750,2750,520],[1150,1750,2900,2050],[780,620,420,300]].forEach(p=>{
+    ctx.lineWidth=34;ctx.beginPath();ctx.moveTo(p[0],p[1]);
+    ctx.quadraticCurveTo((p[0]+p[2])/2+130,(p[1]+p[3])/2-90,p[2],p[3]);ctx.stroke()});
+  // lake
+  const lg=ctx.createRadialGradient(lake.x-80,lake.y-60,40,lake.x,lake.y,lake.rx);
+  lg.addColorStop(0,'#8fe3ff');lg.addColorStop(.7,'#3d9bd6');lg.addColorStop(1,'#2a6fae');
+  ctx.fillStyle='#e6d29a';ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx+26,lake.ry+20,0,0,6.29);ctx.fill();
+  ctx.fillStyle=lg;ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx,lake.ry,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.4;
+  for(let i=0;i<7;i++){const wy=lake.y-120+i*38,wob=Math.sin(time*1.6+i*1.7)*16;
+    ctx.beginPath();ctx.moveTo(lake.x-190+wob,wy);ctx.quadraticCurveTo(lake.x,wy-13,lake.x+190+wob,wy);ctx.stroke()}
+  // river
+  ctx.strokeStyle='#e6d29a';ctx.lineWidth=168;ctx.beginPath();
+  river.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle='#3d9bd6';ctx.lineWidth=138;ctx.beginPath();
+  river.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.strokeStyle='rgba(190,240,255,.65)';ctx.lineWidth=5;
+  for(let i=0;i<26;i++){const y=((i*211+time*46)%(WORLD.h+200))-100;
+    ctx.beginPath();ctx.moveTo(riverX(y)-42,y);ctx.lineTo(riverX(y)+30,y+16);ctx.stroke()}
+  // bridge
+  const by=1500,bx=riverX(by);
+  ctx.fillStyle='#9a6a3d';ctx.fillRect(bx-120,by-34,240,68);
+  ctx.fillStyle='#7a4d2a';for(let i=0;i<9;i++)ctx.fillRect(bx-112+i*27,by-34,7,68);
+  ctx.fillRect(bx-120,by-44,240,10);ctx.fillRect(bx-120,by+34,240,10);
+  // ruins & shrine stones
+  [[2750,520],[2900,2050]].forEach(c=>{for(let i=0;i<8;i++){const a=i/8*6.29;
+    const x=c[0]+Math.cos(a)*150,y=c[1]+Math.sin(a)*108,h=52+((i*37)%56);
+    shadow(x,y+8,30);ctx.fillStyle='#b9bcc7';ctx.fillRect(x-17,y-h,34,h);
+    ctx.fillStyle='#d6d9e2';ctx.fillRect(x-21,y-h-10,42,13);
+    ctx.fillStyle='rgba(90,140,80,.55)';ctx.fillRect(x-17,y-16,34,16)}});
+  // grass & flowers (culled)
+  ctx.lineWidth=2;
+  grassTufts.forEach(t=>{if(t.x<ox-30||t.x>ox+VW+30||t.y<oy-30||t.y>oy+VH+30)return;
+    ctx.strokeStyle='rgba(46,120,52,.75)';const sw=Math.sin(time*2+t.ph)*2;
+    ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(t.x-3+sw,t.y-t.s);
+    ctx.moveTo(t.x+3,t.y);ctx.lineTo(t.x+4+sw,t.y-t.s*.8);ctx.stroke()});
+  flowers.forEach(f=>{if(f.x<ox-20||f.x>ox+VW+20||f.y<oy-20||f.y>oy+VH+20)return;
+    ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.s,0,6.29);ctx.fill();
+    ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(f.x,f.y,f.s*.42,0,6.29);ctx.fill()});
+  rocks.forEach(r=>{if(r.x<ox-70||r.x>ox+VW+70||r.y<oy-70||r.y>oy+VH+70)return;
+    shadow(r.x,r.y+8,26*r.s);ctx.fillStyle='#9aa0ad';ctx.beginPath();
+    ctx.ellipse(r.x,r.y,27*r.s,20*r.s,r.rot,0,6.29);ctx.fill();
+    ctx.fillStyle='#c3c9d4';ctx.beginPath();ctx.ellipse(r.x-7*r.s,r.y-7*r.s,15*r.s,10*r.s,r.rot,0,6.29);ctx.fill()});
+  herbs.forEach(h=>{if(h.got)return;const pu=1+Math.sin(time*3.4+h.x)*.18;
+    ctx.save();ctx.shadowColor='#5dff7a';ctx.shadowBlur=16;ctx.fillStyle='#3fae4e';
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.ellipse(h.x+i*8,h.y-8,6*pu,14*pu,i*.5,0,6.29);ctx.fill()}ctx.restore()});
+  shards.forEach(s=>{if(s.got)return;const bobY=Math.sin(time*2.6+s.ph)*7;
+    ctx.save();ctx.translate(s.x,s.y+bobY);ctx.rotate(Math.sin(time*1.8+s.ph)*.35);
+    ctx.shadowColor='#ffca55';ctx.shadowBlur=30;
+    const sg=ctx.createLinearGradient(0,-24,0,24);sg.addColorStop(0,'#fff6c9');sg.addColorStop(1,'#ffb703');
+    ctx.fillStyle=sg;ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(13,0);ctx.lineTo(0,26);ctx.lineTo(-13,0);ctx.closePath();ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='rgba(255,233,168,.9)';ctx.font='15px Georgia';ctx.textAlign='center';
+    ctx.fillText('✦',s.x+20,s.y-18+bobY*.6)});
+  // braziers
+  braziers.forEach(b=>{shadow(b.x,b.y+10,34);
+    ctx.fillStyle='#5c5348';ctx.fillRect(b.x-8,b.y-34,16,42);
+    ctx.fillStyle='#8a7a5f';ctx.beginPath();ctx.ellipse(b.x,b.y-40,34,14,0,0,6.29);ctx.fill();
+    if(b.lit){ctx.save();ctx.shadowColor='#ff9d3c';ctx.shadowBlur=44;
+      for(let i=0;i<3;i++){ctx.fillStyle=['#ff7b2d','#ffb347','#ffe9a8'][i];
+        ctx.beginPath();ctx.ellipse(b.x,b.y-58-i*9,(17-i*4.4)*(1+Math.sin(time*9+i*2)*.13),26-i*6,0,0,6.29);ctx.fill()}
+      ctx.restore();
+      if(rnd()<.35)particles.push({x:b.x+rr(-12,12),y:b.y-66,vx:rr(-.4,.4),vy:rr(-1.7,-.8),life:rr(.5,1.1),c:'#ffb347',s:rr(2,4.4)})}
+    else{ctx.fillStyle='#3d3830';ctx.beginPath();ctx.ellipse(b.x,b.y-42,25,9,0,0,6.29);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 15px Georgia';ctx.textAlign='center';
+      ctx.fillText(t('light'),b.x,b.y-78+Math.sin(time*3)*3)}});
+  // y-sorted entities
+  const ents=[];
+  trees.forEach(t=>{if(t.x>ox-140&&t.x<ox+VW+140&&t.y>oy-180&&t.y<oy+VH+80)ents.push({y:t.y,f:()=>drawTree(t)})});
+  houses.forEach(h=>ents.push({y:h.y+h.h/2,f:()=>drawHouse(h)}));
+  npcs.forEach(n=>ents.push({y:n.y,f:()=>{drawFigure(n.x,n.y,n.c,n.hat,1,0,false);
+    ctx.fillStyle='rgba(10,16,40,.66)';const w=ctx.measureText(n.name).width;
+    ctx.font='bold 14.5px Georgia';const tw=ctx.measureText(npcName(n)).width+22;
+    ctx.beginPath();ctx.roundRect(n.x-tw/2,n.y-88,tw,23,11);ctx.fill();
+    ctx.fillStyle='#ffe9a8';ctx.textAlign='center';ctx.fillText(npcName(n),n.x,n.y-72);
+    if(dist(player.x,player.y,n.x,n.y)<90){ctx.fillStyle='#fff';ctx.font='bold 15px Georgia';
+      ctx.fillText(t('talk'),n.x,n.y-98+Math.sin(time*3.4)*3)}}}));
+  slimes.forEach(s=>ents.push({y:s.y,f:()=>drawSlime(s)}));
+  ents.push({y:player.y,f:()=>{if(player.invuln>0&&Math.floor(time*14)%2)return;
+    drawFigure(player.x,player.y,'#4d7dc9','#2d4a7a',player.face,player.walk,true)}});
+  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+  particles.forEach(p=>{ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.29);ctx.fill();ctx.globalAlpha=1});
+  // world border mountains
+  ctx.fillStyle='#5d6b8a';
+  for(let x=0;x<=WORLD.w;x+=170){[[x,26],[x,WORLD.h-26]].forEach(p=>{
+    ctx.beginPath();ctx.moveTo(p[0]-95,p[1]+44);ctx.lineTo(p[0],p[1]-74);ctx.lineTo(p[0]+95,p[1]+44);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#eef4ff';ctx.beginPath();ctx.moveTo(p[0]-26,p[1]-38);ctx.lineTo(p[0],p[1]-74);ctx.lineTo(p[0]+26,p[1]-38);ctx.closePath();ctx.fill();ctx.fillStyle='#5d6b8a'})}
+  for(let y=0;y<=WORLD.h;y+=170){[[26,y],[WORLD.w-26,y]].forEach(p=>{
+    ctx.beginPath();ctx.moveTo(p[0]-44,p[1]+95);ctx.lineTo(p[0]+74,p[1]);ctx.lineTo(p[0]-44,p[1]-95);ctx.closePath();ctx.fill()})}
+  /* landmark spots */
+  landmarkSpots.forEach(sp=>{if(sp.x<ox-90||sp.x>ox+VW+90||sp.y<oy-90||sp.y>oy+VH+90)return;
+    shadow(sp.x,sp.y+8,26);ctx.fillStyle='rgba(20,30,70,.55)';
+    ctx.beginPath();ctx.arc(sp.x,sp.y,25,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(255,233,168,.75)';ctx.lineWidth=2;ctx.stroke();
+    ctx.font='24px Georgia';ctx.textAlign='center';ctx.fillText(sp.icon,sp.x,sp.y+8);ctx.textAlign='left'});
+  /* objective beacon */
+  if(started&&!intro){const tg=currentTarget();
+    if(tg){const pu=1+Math.sin(time*4)*.18;
+      ctx.save();ctx.globalAlpha=.75;
+      const bg=ctx.createLinearGradient(0,tg.y-190,0,tg.y);
+      bg.addColorStop(0,'rgba(255,209,102,0)');bg.addColorStop(1,'rgba(255,209,102,.5)');
+      ctx.fillStyle=bg;ctx.fillRect(tg.x-13*pu,tg.y-190,26*pu,190);
+      ctx.strokeStyle='#ffd166';ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(tg.x,tg.y+6,34*pu,13*pu,0,0,6.29);ctx.stroke();
+      ctx.fillStyle='#ffe9a8';ctx.font='bold 26px Georgia';ctx.textAlign='center';
+      ctx.fillText('▼',tg.x,tg.y-96+Math.sin(time*4)*7);ctx.restore();ctx.textAlign='left'}
+    if(markedShard&&!markedShard.got){ctx.strokeStyle='#7be382';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(markedShard.x,markedShard.y,44+Math.sin(time*5)*6,0,6.29);ctx.stroke()}}
+  /* nearest interactable highlight */
+  if(started&&!dialog&&!intro){const near=nearestInteractable();
+    if(near){const pu=1+Math.sin(time*5)*.12;
+      ctx.save();ctx.strokeStyle='#ffe9a8';ctx.lineWidth=3.4;ctx.shadowColor='#ffca55';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.ellipse(near.x,near.y+16,40*pu,15*pu,0,0,6.29);ctx.stroke();ctx.restore();
+      ctx.font='bold 15px Georgia';const lw=ctx.measureText(near.label).width+24;
+      ctx.fillStyle='rgba(10,16,40,.78)';ctx.beginPath();ctx.roundRect(near.x-lw/2,near.y-118,lw,27,13);ctx.fill();
+      ctx.fillStyle='#fff6d8';ctx.textAlign='center';ctx.fillText(near.label,near.x,near.y-99);ctx.textAlign='left'}}
+  ctx.restore();
+  /* ---- atmosphere: dusk/night tint, stars, fireflies, vignette ---- */
+  const night=1-dl;
+  if(night>.03){
+    ctx.fillStyle=`rgba(16,22,66,${night*.46})`;ctx.fillRect(0,0,VW,VH);
+    // warm light pools around player & lit braziers (screen space)
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    const pool=(x,y,r,a)=>{const px=x-ox,py=y-oy;if(px<-r||px>VW+r||py<-r||py>VH+r)return;
+      const rg=ctx.createRadialGradient(px,py,8,px,py,r);
+      rg.addColorStop(0,`rgba(255,196,96,${a*night})`);rg.addColorStop(1,'rgba(255,196,96,0)');
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(px,py,r,0,6.29);ctx.fill()};
+    pool(player.x,player.y-16,235,.5);
+    braziers.forEach(b=>{if(b.lit)pool(b.x,b.y-52,265,.55)});
+    houses.forEach(h=>pool(h.x,h.y,150,.28));
+    ctx.restore();
+    ctx.fillStyle=`rgba(255,255,255,${night*.9})`;
+    for(let i=0;i<130;i++){const sx=(i*389)%VW,sy=(i*173)%(VH*.62);
+      ctx.globalAlpha=night*(.4+.6*Math.abs(Math.sin(time*1.7+i)));
+      ctx.beginPath();ctx.arc(sx,sy,i%7?1.3:2.2,0,6.29);ctx.fill()}
+    ctx.globalAlpha=1;
+    fireflies.forEach(f=>{const fx=f.x+Math.sin(time*.7+f.ph)*36-ox,fy=f.y+Math.cos(time*.9+f.ph)*26-oy;
+      if(fx<0||fx>VW||fy<0||fy>VH)return;
+      ctx.save();ctx.shadowColor='#d8ff7a';ctx.shadowBlur=13;
+      ctx.fillStyle=`rgba(216,255,122,${night*(.45+.55*Math.sin(time*2.6+f.ph))})`;
+      ctx.beginPath();ctx.arc(fx,fy,2.7,0,6.29);ctx.fill();ctx.restore()});
+  }
+  // golden-hour wash
+  const dusk=clamp(1-Math.abs(dl-.42)*3.4,0,1);
+  if(dusk>.05){ctx.fillStyle=`rgba(255,140,60,${dusk*.13})`;ctx.fillRect(0,0,VW,VH)}
+  const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.42,VW/2,VH/2,Math.max(VW,VH)*.78);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,10,30,.42)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
+  if(started)drawHUD();
+}
+function panel(x,y,w,h){ctx.fillStyle='rgba(10,16,40,.68)';ctx.strokeStyle='rgba(255,233,168,.5)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.fill();ctx.stroke()}
+function drawHUD(){
+  updateHUD();
+  if(questFlash>0){ctx.save();ctx.strokeStyle='rgba(255,209,102,'+(questFlash*.9)+')';ctx.lineWidth=10;
+    ctx.strokeRect(5,5,VW-10,VH-10);ctx.restore()}
+  {const tg=currentTarget();
+   if(tg&&!intro){const sx=tg.x-(cam.x-VW/2),sy=tg.y-(cam.y-VH/2);
+     if(sx<50||sx>VW-50||sy<90||sy>VH-70){
+       const a=Math.atan2(sy-VH/2,sx-VW/2);
+       const ex=clamp(sx,56,VW-56),ey=clamp(sy,104,VH-76);
+       ctx.save();ctx.translate(ex,ey);ctx.rotate(a);
+       ctx.fillStyle='rgba(255,209,102,.95)';ctx.strokeStyle='rgba(51,34,0,.7)';ctx.lineWidth=2;
+       ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-13);ctx.lineTo(-5,0);ctx.lineTo(-12,13);ctx.closePath();ctx.fill();ctx.stroke();
+       ctx.restore();
+       ctx.fillStyle='#fff6d8';ctx.font='bold 14px Georgia';ctx.textAlign='center';
+       ctx.fillText(Math.round(dist(player.x,player.y,tg.x,tg.y)/10)+'m',ex,ey+34);ctx.textAlign='left'}}}
+  if(toast){ctx.font='bold 19px Georgia';const w=ctx.measureText(toast.t).width+52;
+    panel(VW/2-w/2,VH-118,w,48);ctx.fillStyle='#fff6d8';ctx.textAlign='center';
+    ctx.fillText(toast.t,VW/2,VH-87);ctx.textAlign='left'}
+  if(dialog){panel(VW/2-380,VH-216,760,128);
+    ctx.fillStyle='#ffd166';ctx.font='bold 19px Georgia';ctx.fillText(npcName(dialog.npc),VW/2-348,VH-178);
+    ctx.fillStyle='#f2f5ff';ctx.font='18.5px Georgia';
+    wrapText(npcLines(dialog.npc)[dialog.line],VW/2-348,VH-146,696,25);
+    ctx.fillStyle='#9fb4dd';ctx.font='13.5px Georgia';ctx.textAlign='right';
+    ctx.fillText(t('dialogNextPC'),VW/2+348,VH-104);ctx.textAlign='left'}
+  if(paused){ctx.fillStyle='rgba(5,8,24,.55)';ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#ffe9a8';ctx.font='bold 46px Georgia';ctx.textAlign='center';
+    ctx.fillText(t('paused'),VW/2,VH/2);ctx.font='18px Georgia';ctx.fillStyle='#cfe0ff';
+    ctx.fillText(t('pausedHint'),VW/2,VH/2+42);ctx.textAlign='left'}
+  if(showMap)drawBigMap();
+}
+function wrapText(text,x,y,maxW,lh){
+  const cjk=(LANG==='zh'||LANG==='ja');
+  const words=cjk?text.split(''):text.split(' ');let line='',yy=y;
+  words.forEach(w=>{const cand=cjk?line+w:line+w+' ';
+    if(ctx.measureText(cand).width>maxW&&line){ctx.fillText(line,x,yy);line=cjk?w:w+' ';yy+=lh}
+    else line=cand});
+  ctx.fillText(line,x,yy)}
+function drawMinimap(){
+  const mw=218,mh=168,x=VW-mw-18,y=VH-mh-18,sx=mw/WORLD.w,sy=mh/WORLD.h;
+  panel(x-6,y-6,mw+12,mh+12);
+  ctx.save();ctx.beginPath();ctx.roundRect(x,y,mw,mh,10);ctx.clip();
+  ctx.fillStyle='#3f7a3a';ctx.fillRect(x,y,mw,mh);
+  ctx.fillStyle='#3d9bd6';ctx.beginPath();ctx.ellipse(x+lake.x*sx,y+lake.y*sy,lake.rx*sx,lake.ry*sy,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='#3d9bd6';ctx.lineWidth=7;ctx.beginPath();
+  river.forEach((p,i)=>i?ctx.lineTo(x+p.x*sx,y+p.y*sy):ctx.moveTo(x+p.x*sx,y+p.y*sy));ctx.stroke();
+  landmarks.forEach(l=>{ctx.font='13px Georgia';ctx.fillText(l.icon,x+l.x*sx-7,y+l.y*sy+5)});
+  shards.forEach(s=>{if(!s.got){ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(x+s.x*sx,y+s.y*sy,2.1,0,6.29);ctx.fill()}});
+  braziers.forEach(b=>{ctx.fillStyle=b.lit?'#ff9d3c':'rgba(255,255,255,.6)';
+    ctx.beginPath();ctx.arc(x+b.x*sx,y+b.y*sy,3.6,0,6.29);ctx.fill()});
+  const pu=3.4+Math.sin(time*5)*1.1;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+player.x*sx,y+player.y*sy,pu+2.4,0,6.29);ctx.fill();
+  ctx.fillStyle='#e63950';ctx.beginPath();ctx.arc(x+player.x*sx,y+player.y*sy,pu,0,6.29);ctx.fill();
+  ctx.restore();
+}
+function drawBigMap(){
+  const mw=Math.min(VW*.78,980),mh=mw*WORLD.h/WORLD.w,x=VW/2-mw/2,y=VH/2-mh/2,sx=mw/WORLD.w,sy=mh/WORLD.h;
+  ctx.fillStyle='rgba(5,8,24,.72)';ctx.fillRect(0,0,VW,VH);
+  panel(x-14,y-58,mw+28,mh+86);
+  ctx.fillStyle='#ffe9a8';ctx.font='bold 27px Georgia';ctx.textAlign='center';
+  ctx.fillText(t('mapTitle'),VW/2,y-22);ctx.textAlign='left';
+  ctx.save();ctx.beginPath();ctx.roundRect(x,y,mw,mh,12);ctx.clip();
+  ctx.fillStyle='#478544';ctx.fillRect(x,y,mw,mh);
+  ctx.fillStyle='#3d9bd6';ctx.beginPath();ctx.ellipse(x+lake.x*sx,y+lake.y*sy,lake.rx*sx,lake.ry*sy,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='#3d9bd6';ctx.lineWidth=15;ctx.beginPath();
+  river.forEach((p,i)=>i?ctx.lineTo(x+p.x*sx,y+p.y*sy):ctx.moveTo(x+p.x*sx,y+p.y*sy));ctx.stroke();
+  trees.forEach(t=>{if((t.x+t.y)%7<1){ctx.fillStyle='rgba(24,80,36,.8)';
+    ctx.beginPath();ctx.arc(x+t.x*sx,y+t.y*sy,3.4,0,6.29);ctx.fill()}});
+  landmarks.forEach(l=>{ctx.font='21px Georgia';ctx.fillText(l.icon,x+l.x*sx-11,y+l.y*sy+7);
+    ctx.fillStyle=visited.has(l.name)?'#fff6d8':'rgba(255,255,255,.55)';
+    ctx.font='bold 14.5px Georgia';ctx.textAlign='center';
+    ctx.fillText((visited.has(l.name)?'':'? ')+landmarkName(l.name),x+l.x*sx,y+l.y*sy+28);ctx.textAlign='left'});
+  braziers.forEach(b=>{ctx.font='17px Georgia';ctx.fillText(b.lit?'🔥':'🕯',x+b.x*sx-9,y+b.y*sy-14)});
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+player.x*sx,y+player.y*sy,9,0,6.29);ctx.fill();
+  ctx.fillStyle='#e63950';ctx.beginPath();ctx.arc(x+player.x*sx,y+player.y*sy,6,0,6.29);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 14px Georgia';ctx.fillText(t('you'),x+player.x*sx+13,y+player.y*sy+5);
+  ctx.restore();
+  ctx.fillStyle='#9fb4dd';ctx.font='15px Georgia';ctx.textAlign='center';
+  ctx.fillText(t(PLATFORM==='pc'?'mapClosePC':'mapCloseMobile'),VW/2,y+mh+40);ctx.textAlign='left';
+}
+/* ---------- screenshot / demo scenes (?scene=day|dusk|night|map) ---------- */
+const scene=new URLSearchParams(location.search).get('scene');
+if(scene){suppressIntro=true;startGame();
+  if(scene==='day'){dayT=.36;player.x=1150;player.y=1545;shardCount=5;
+    shards.slice(0,5).forEach(s=>s.got=true);showToast(t('sceneShard'))}
+  if(scene==='lake'){dayT=.44;player.x=1240;player.y=760;shardCount=9;quest=1;
+    visited.add('Moonmirror Lake');showToast(t('sceneLake'))}
+  if(scene==='dusk'){dayT=.72;player.x=2620;player.y=640;shardCount=14;quest=2;litCount=1;
+    braziers[1].lit=true;landmarks.forEach(l=>visited.add(l.name));
+    showToast(t('sceneBrazier'))}
+  if(scene==='night'){dayT=.98;player.x=1150;player.y=1760;shardCount=21;quest=2;litCount=3;
+    braziers[0].lit=braziers[1].lit=braziers[3].lit=true;
+    landmarks.forEach(l=>visited.add(l.name));showToast(t('sceneNight'))}
+  if(scene==='map'){dayT=.4;player.x=1700;player.y=1300;shardCount=12;quest=1;showMap=true;
+    visited.add('Moonmirror Lake');visited.add('Old Pine Summit')}
+  cam.x=player.x;cam.y=player.y;
+}
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused)update(dt);else time+=dt*.0;
+  draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
