@@ -73,3 +73,7 @@ forgets the dawn.
 Pure Canvas 2D, deterministic seeded world generation (same valley every
 run), no external assets or fonts. Demo scenes for screenshots are available
 via `index.html?scene=day|lake|dusk|night|map`.
+
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/huangwanguo19970616-maker/starfall-valley/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/huangwanguo19970616-maker/starfall-valley/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
